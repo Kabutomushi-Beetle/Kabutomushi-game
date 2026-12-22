@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キノコは飢えて実る</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: one column on phones (board, tray, actions, notes); board + field notes side by side on wide screens */
+  --soil: #1c1511;
+  --panel: #2a201a;
+  --line: #3e3128;
+  --ink: #efe6d2;
+  --muted: #a8977f;
+  --accent: #efe6d2;
+  --bad: #e2574c;
+  --good: #b9d77a;
+  --display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--soil); color: var(--ink); font-family: var(--body); }
+body { min-height: 100%; -webkit-tap-highlight-color: transparent; }
+button { font-family: var(--body); color: inherit; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { max-width: 1040px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 18px; }
+@media (min-width: 900px) { .app { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: start; } .notes { position: sticky; top: 14px; } }
+
+header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: .04em; margin: 0; }
+.brand small { display: block; font-family: var(--body); font-weight: 400; font-size: 11px; letter-spacing: .18em; color: var(--muted); }
+.top-actions { display: flex; gap: 8px; }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+.ghost:hover { border-color: var(--muted); }
+
+.stagehead { display: flex; align-items: end; justify-content: space-between; gap: 10px; }
+.specimen { font-size: 11px; letter-spacing: .2em; color: var(--muted); }
+.stagename { font-family: var(--display); font-weight: 800; font-size: 30px; margin: 2px 0 0; line-height: 1.1; text-wrap: balance; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip b { color: var(--ink); font-weight: 700; }
+
+.boardwrap { position: relative; background: #120d0a; border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; justify-content: center; }
+canvas#board { display: block; touch-action: manipulation; cursor: pointer; border-radius: 4px; }
+.toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,14,10,.94); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; text-align: center; }
+.toast.on { opacity: 1; }
+
+.tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.spbtn { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.spbtn.sel { border-color: var(--sc); box-shadow: inset 0 0 0 1px var(--sc); }
+.spbtn[disabled] { opacity: .45; cursor: default; }
+.spbtn .dot { width: 26px; height: 26px; }
+.spbtn .nm { font-size: 13px; line-height: 1.3; min-width: 0; }
+.spbtn .nm b { font-family: var(--display); font-size: 16px; margin-right: 4px; }
+.spbtn .nm small { display: block; color: var(--muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spbtn .cnt { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.actions { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.btn { border-radius: 10px; padding: 12px 8px; font-size: 14px; white-space: nowrap; font-weight: 700; cursor: pointer; border: 1px solid var(--line); background: var(--panel); }
+.btn.primary { background: var(--accent); color: #1c1511; border-color: var(--accent); }
+.btn[disabled] { opacity: .4; cursor: default; }
+
+.result { border-radius: 10px; padding: 12px 14px; border: 1px solid var(--line); background: var(--panel); display: none; gap: 8px; }
+.result.on { display: grid; }
+.result.win { border-color: var(--good); }
+.result.lose { border-color: var(--bad); }
+.result h3 { margin: 0; font-family: var(--display); font-size: 20px; }
+.result p { margin: 0; font-size: 14px; color: var(--muted); }
+.result .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.fieldnote { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.fieldnote:empty { display: none; }
+
+.notes { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.notes h2 { font-family: var(--display); font-size: 20px; margin: 0 0 10px; }
+.notes ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 14px; line-height: 1.7; max-width: 62ch; }
+.notes ol b { color: var(--ink); }
+.notes li::marker { font-family: var(--display); color: var(--muted); }
+.species { margin-top: 14px; display: grid; gap: 6px; font-size: 13px; }
+.species div { display: grid; grid-template-columns: 14px 2.5em 1fr; gap: 8px; align-items: baseline; color: var(--muted); }
+.species i { font-style: italic; opacity: .8; }
+.sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; transform: translateY(1px); }
+
+.overlay { position: fixed; inset: 0; background: rgba(12,8,6,.86); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; z-index: 10; }
+.overlay.on { display: flex; }
+.sheet { width: 100%; max-width: 620px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 16px; }
+.sheet h2 { margin: 0; font-family: var(--display); font-size: 24px; }
+.sheet .sub { font-size: 13px; color: var(--muted); margin: -10px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.tile { background: #221a15; border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: left; cursor: pointer; display: grid; gap: 2px; min-height: 66px; }
+.tile .no { font-size: 11px; color: var(--muted); letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.tile .nm { font-family: var(--display); font-size: 17px; }
+.tile.done { border-color: #6f6150; }
+.tile.done .no::after { content: "  採集済"; color: var(--good); letter-spacing: 0; }
+.tile[disabled] { opacity: .35; cursor: default; }
+.tile.cur { box-shadow: inset 0 0 0 1px var(--accent); }
+.randbox { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.randbox h3 { margin: 0; font-family: var(--display); font-size: 19px; }
+.randbox p { margin: 0; font-size: 13px; color: var(--muted); }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tiers .tile { min-height: 58px; }
+.seedrow { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.seedrow input { width: 9em; background: #1a1310; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-family: var(--body); font-variant-numeric: tabular-nums; }
+
+.genmsg { position: absolute; inset: 8px; display: none; align-items: center; justify-content: center; background: rgba(18,13,10,.9); border-radius: 6px; font-size: 14px; color: var(--muted); text-align: center; padding: 20px; line-height: 1.7; }
+.genmsg.on { display: flex; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1 class="brand">キノコは飢えて実る<small>MYCELIUM PUZZLE</small></h1>
+    <div class="top-actions"><button class="ghost" id="openStages" type="button">森を選ぶ</button></div>
+  </header>
+
+  <main style="display:grid;gap:14px;min-width:0">
+    <div class="stagehead">
+      <div>
+        <div class="specimen" id="specimen">標本 No.01</div>
+        <h2 class="stagename" id="stagename">倒木</h2>
+      </div>
+      <div class="chips">
+        <span class="chip" id="windChip">無風</span>
+        <span class="chip">経過 <b id="turn">0</b></span>
+      </div>
+    </div>
+    <div class="boardwrap" id="boardwrap">
+      <canvas id="board" aria-label="盤面" tabindex="0"></canvas>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="genmsg" id="genmsg"></div>
+    </div>
+    <div class="tray" id="tray"></div>
+    <div class="actions">
+      <button class="btn primary" id="runBtn" type="button">発芽させる</button>
+      <button class="btn" id="stepBtn" type="button">1刻進む</button>
+      <button class="btn" id="resetBtn" type="button">全回収</button>
+    </div>
+    <div class="result" id="result" aria-live="polite">
+      <h3 id="resTitle"></h3>
+      <p id="resText"></p>
+      <div class="row" id="resRow"></div>
+    </div>
+    <div class="fieldnote" id="tip"></div>
+  </main>
+
+  <aside class="notes">
+    <h2>野帳 ― この森の法則</h2>
+    <ol>
+      <li>手持ちの胞子を<b>全部置いてから</b>発芽させる。始まったら手は出せない。</li>
+      <li>菌糸は毎刻、上下左右の<b>食べられるマス</b>へ一斉に広がる。白と赤は倒木、黄は落ち葉、紫は腐葉土を食べる。番号つきの<b>木の根</b>は誰でも通れる。</li>
+      <li>違う系統の菌糸が<b>同じマスへ同時に</b>来ると、そこに帯線(黒い壁)ができる。同じ系統なら融合する。</li>
+      <li>菌糸の先端が<b>もう進めなくなったマス</b>に、その系統のキノコが生える。</li>
+      <li>一度も広がれなかった胞子は眠って待つ。森全体が静まったとき、その場で実る。</li>
+      <li>先端がすべてキノコになった群体は死に、食べた跡は<b>腐葉土</b>になる。紫の跡は土に還る。</li>
+      <li>根に触れると、<b>同じ番号の根すべて</b>に菌糸が一斉に入る。別の系統と同時なら、その根は全部帯線になる。</li>
+      <li>風のある森では、キノコが生えた瞬間に胞子が<b>風下へ2マス</b>飛ぶ。着地点が食べられるマスなら、新しい胞子として芽吹く。</li>
+      <li>勝利条件:すべての印に<b>指定の色の</b>キノコを。印のないマスには1本も生やさない。</li>
+    </ol>
+    <div class="species" id="species"></div>
+  </aside>
+</div>
+
+<div class="overlay" id="stages" role="dialog" aria-modal="true" aria-labelledby="stagesTitle">
+  <div class="sheet">
+    <h2 id="stagesTitle">森を選ぶ</h2>
+    <p class="sub" id="progressText"></p>
+    <div class="grid" id="stageGrid"></div>
+    <div class="randbox">
+      <h3>ランダムの森</h3>
+      <p id="randNote">全ての森で採集を終えると開く。毎回、解がちょうど1通りの森が生成される。</p>
+      <div class="tiers" id="tiers"></div>
+      <div class="seedrow"><label for="seedInput">種番号</label><input id="seedInput" inputmode="numeric" placeholder="空欄でおまかせ"></div>
+    </div>
+    <button class="ghost" id="closeStages" type="button" style="justify-self:end">閉じる</button>
+  </div>
+</div>
+
+<script>
+// ===== Mycelium engine (shared by game page and node tools) =====
+// terrain codes
+const T = { SOIL: 0, ROCK: 1, WOOD: 2, LEAF: 3, HUMUS: 4, ROOT: 5 };
+// strains: 0 白(wood) 1 赤(wood) 2 黄(leaf) 3 紫(humus)
+const NSTR = 4;
+const WINDS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
+
+function edible(s, t) {
+  if (t === T.ROOT) return true;
+  if (s === 0 || s === 1) return t === T.WOOD;
+  if (s === 2) return t === T.LEAF;
+  if (s === 3) return t === T.HUMUS;
+  return false;
+}
+
+// level: {w,h,map:[strings], inv:[n0,n1,n2,n3], wind:null|'N'..}
+// map chars: . soil  # rock  W wood  L leaf  h humus  1-4 root network
+function parseLevel(lv) {
+  const w = lv.map[0].length, h = lv.map.length, N = w * h;
+  const terrain = new Uint8Array(N), net = new Int8Array(N).fill(-1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = lv.map[y][x], i = y * w + x;
+    if (c === '.') terrain[i] = T.SOIL;
+    else if (c === '#') terrain[i] = T.ROCK;
+    else if (c === 'W') terrain[i] = T.WOOD;
+    else if (c === 'L') terrain[i] = T.LEAF;
+    else if (c === 'h') terrain[i] = T.HUMUS;
+    else if (c >= '1' && c <= '9') { terrain[i] = T.ROOT; net[i] = c.charCodeAt(0) - 49; }
+    else throw new Error('bad char ' + c);
+  }
+  const nb = [];
+  for (let i = 0; i < N; i++) {
+    const x = i % w, y = (i / w) | 0, r = [];
+    if (y > 0) r.push(i - w); if (y < h - 1) r.push(i + w); if (x > 0) r.push(i - 1); if (x < w - 1) r.push(i + 1);
+    nb.push(r);
+  }
+  const members = {};
+  for (let i = 0; i < N; i++) if (net[i] >= 0) (members[net[i]] = members[net[i]] || []).push(i);
+  return { w, h, N, terrain, net, nb, members, inv: lv.inv.slice(), wind: lv.wind || null };
+}
+
+function newState(P, spores) { // spores: [[idx,strain],...]
+  const N = P.N;
+  const st = {
+    P, t: 0, done: false,
+    terrain: P.terrain.slice(), occ: new Uint8Array(N), active: new Uint8Array(N),
+    spore: new Uint8Array(N), wall: new Uint8Array(N), mush: new Uint8Array(N),
+    events: [] // per step visual events
+  };
+  for (const [i, s] of spores) { st.occ[i] = s + 1; st.active[i] = 1; st.spore[i] = 1; }
+  return st;
+}
+
+function neighbors(P, i) { return P.nb[i]; }
+
+function isFree(st, j) {
+  const t = st.terrain[j];
+  return st.occ[j] === 0 && !st.wall[j] && !st.mush[j] && t !== T.SOIL && t !== T.ROCK;
+}
+
+function popc(m) { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; }
+function lowbit(m) { let s = 0; while (!(m & 1)) { m >>= 1; s++; } return s; }
+
+// advance one tick. returns false when simulation is finished.
+function step(st) {
+  if (st.done) return false;
+  const P = st.P, N = P.N;
+  const claimMask = new Uint8Array(N), claimGrowth = new Uint8Array(N);
+  const parents = [], fruit = [];
+  let dormant = 0;
+  const ev = { fruit: [], walls: [], grow: [], die: [], wind: [] };
+  for (let i = 0; i < N; i++) {
+    if (!st.active[i]) continue;
+    const s = st.occ[i] - 1;
+    const c = neighbors(P, i).filter(j => isFree(st, j) && edible(s, st.terrain[j]));
+    if (!c.length) { if (st.spore[i]) dormant++; else fruit.push(i); }
+    else { for (const j of c) { claimMask[j] |= 1 << s; claimGrowth[j] = 1; } parents.push([i, c]); }
+  }
+  if (!parents.length && !fruit.length) {
+    if (!dormant) { st.done = true; return false; }
+    for (let i = 0; i < N; i++) if (st.active[i] && st.spore[i]) fruit.push(i);
+  }
+  // fruiting
+  for (const i of fruit) {
+    const s = st.occ[i] - 1;
+    st.mush[i] = s + 1; st.occ[i] = 0; st.active[i] = 0; st.spore[i] = 0;
+    ev.fruit.push(i);
+    if (P.wind) {
+      const [dx, dy] = WINDS[P.wind];
+      const x = i % P.w + 2 * dx, y = ((i / P.w) | 0) + 2 * dy;
+      if (x >= 0 && y >= 0 && x < P.w && y < P.h) {
+        const j = y * P.w + x;
+        ev.wind.push([i, j, s]);
+        if (isFree(st, j) && edible(s, st.terrain[j])) claimMask[j] |= 1 << s;
+      }
+    }
+  }
+  // resolve claims
+  const newOcc = new Uint8Array(N);
+  const netMask = {}, netGrowth = {};
+  for (let j = 0; j < N; j++) {
+    const m = claimMask[j];
+    if (!m) continue;
+    if (st.terrain[j] === T.ROOT) {
+      const k = P.net[j];
+      netMask[k] = (netMask[k] || 0) | m;
+      if (claimGrowth[j]) netGrowth[k] = 1;
+      continue;
+    }
+    if (!isFree(st, j)) continue; // became a mushroom this tick
+    if (popc(m) > 1) { st.wall[j] = 1; ev.walls.push(j); }
+    else {
+      st.occ[j] = lowbit(m) + 1; st.active[j] = 1; st.spore[j] = claimGrowth[j] ? 0 : 1;
+      newOcc[j] = 1; ev.grow.push(j);
+    }
+  }
+  for (const k in netMask) {
+    const m = netMask[k], kk = +k;
+    for (const j of P.members[kk]) {
+      if (!isFree(st, j)) continue;
+      if (popc(m) > 1) { st.wall[j] = 1; ev.walls.push(j); }
+      else {
+        st.occ[j] = lowbit(m) + 1; st.active[j] = 1; st.spore[j] = netGrowth[kk] ? 0 : 1;
+        newOcc[j] = 1; ev.grow.push(j);
+      }
+    }
+  }
+  for (const [i, c] of parents) {
+    if (!st.occ[i]) continue;
+    if (c.some(j => newOcc[j] && st.occ[j] === st.occ[i])) { st.active[i] = 0; st.spore[i] = 0; }
+  }
+  // colony death: connected same-strain mycelium (roots of one network linked) with no active tip
+  const seen = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (!st.occ[i] || seen[i]) continue;
+    const s = st.occ[i], comp = [i]; seen[i] = 1;
+    let alive = false;
+    for (let q = 0; q < comp.length; q++) {
+      const a = comp[q];
+      if (st.active[a]) alive = true;
+      for (const b of P.nb[a]) if (!seen[b] && st.occ[b] === s) { seen[b] = 1; comp.push(b); }
+      if (st.terrain[a] === T.ROOT) for (const b of P.members[P.net[a]]) if (!seen[b] && st.occ[b] === s) { seen[b] = 1; comp.push(b); }
+    }
+    if (!alive) for (const a of comp) {
+      if (st.terrain[a] !== T.ROOT) st.terrain[a] = (s - 1 === 3) ? T.SOIL : T.HUMUS;
+      st.occ[a] = 0; st.active[a] = 0; st.spore[a] = 0;
+      ev.die.push(a);
+    }
+  }
+  st.t++;
+  st.events = ev;
+  if (st.t > 400) { st.done = true; return false; }
+  return true;
+}
+
+function runAll(P, spores) {
+  const st = newState(P, spores);
+  while (step(st)) { }
+  return st;
+}
+
+function mushKey(st) {
+  const r = [];
+  for (let i = 0; i < st.P.N; i++) if (st.mush[i]) r.push(i + ':' + (st.mush[i] - 1));
+  return r.join(',');
+}
+
+// enumerate all placements; callback(spores)
+function candidateCells(P, s) {
+  const r = [];
+  for (let i = 0; i < P.N; i++) if (P.terrain[i] !== T.ROOT && edible(s, P.terrain[i])) r.push(i);
+  return r;
+}
+
+function* combos(arr, k, start = 0, pre = []) {
+  if (k === 0) { yield pre; return; }
+  for (let i = start; i <= arr.length - k; i++) yield* combos(arr, k - 1, i + 1, pre.concat([arr[i]]));
+}
+
+function* placements(P) {
+  const lists = [];
+  for (let s = 0; s < NSTR; s++) if (P.inv[s]) lists.push([s, [...combos(candidateCells(P, s), P.inv[s])]]);
+  function* rec(k, used, acc) {
+    if (k === lists.length) { yield acc; return; }
+    const [s, cs] = lists[k];
+    for (const c of cs) {
+      if (c.some(i => used.has(i))) continue;
+      const u2 = new Set(used); c.forEach(i => u2.add(i));
+      yield* rec(k + 1, u2, acc.concat(c.map(i => [i, s])));
+    }
+  }
+  yield* rec(0, new Set(), []);
+}
+
+function countPlacements(P) {
+  let n = 0; for (const _ of placements(P)) n++; return n;
+}
+
+if (typeof module !== 'undefined') module.exports = { T, NSTR, WINDS, edible, parseLevel, newState, step, runAll, mushKey, placements, countPlacements, candidateCells, neighbors };
+
+// ===== Random puzzle generator =====
+// coupling metrics for a solved puzzle (uses engine globals)
+function outcomeMap(P, pl) {
+  const st = newState(P, pl); while (step(st)) {}
+  return st.mush;
+}
+function couplingStats(P, sol, targetKey) {
+  // sol: [[i,s],...]; targets from base run
+  const base = outcomeMap(P, sol);
+  const tgt = []; for (let i = 0; i < P.N; i++) if (base[i]) tgt.push(i);
+  const infl = new Map(tgt.map(i => [i, new Set()]));
+  const occupied = new Set(sol.map(([i]) => i));
+  sol.forEach(([i, s], k) => {
+    const variants = [];
+    variants.push(sol.filter((_, q) => q !== k)); // removal
+    for (const j of P.nb[i]) if (!occupied.has(j) && P.terrain[j] !== T.ROOT && edible(s, P.terrain[j])) variants.push(sol.map((e, q) => q === k ? [j, s] : e));
+    for (const v of variants) {
+      const m = outcomeMap(P, v);
+      for (const t of tgt) if (m[t] !== base[t]) infl.get(t).add(k);
+    }
+  });
+  let coupled = 0, inflSum = 0;
+  for (const [t, set] of infl) { if (set.size >= 2) coupled++; inflSum += set.size; }
+  // giveaway: a spore that never grows (no edible neighbour at start) and fruits on its own cell
+  let give = 0;
+  for (const [i, s] of sol) {
+    const canGrow = P.nb[i].some(j => edible(s, P.terrain[j]));
+    if (!canGrow && base[i]) give++;
+  }
+  return { m: tgt.length, coupled, inflAvg: inflSum / tgt.length, give };
+}
+
+
+// requires engine globals (T, parseLevel, placements, newState, step, mushKey) in scope
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const TIERS = {
+  easy:    { w: 6, h: 6, spores: [2, 2], dens: 0.36, extras: 0.3, minPl: 150, maxPl: 4000, minM: 4, minCoupled: 3, minRatio: 0.4 },
+  hard:    { w: 7, h: 7, spores: [3, 3], dens: 0.34, extras: 0.7, minPl: 1500, maxPl: 15000, minM: 6, minCoupled: 5, minRatio: 0.55 },
+  extreme: { w: 8, h: 8, spores: [3, 4], dens: 0.32, extras: 1.0, minPl: 4000, maxPl: 25000, minM: 8, minCoupled: 7, minRatio: 0.6 },
+};
+
+function genBoard(rng, tier) {
+  const cfg = TIERS[tier], w = cfg.w, h = cfg.h;
+  const g = Array.from({ length: h }, () => Array(w).fill('.'));
+  const ri = n => Math.floor(rng() * n);
+  const inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const woodCount = () => g.reduce((a, r) => a + r.filter(c => c === 'W').length, 0);
+  for (let k = 0; k < 40 && woodCount() < cfg.dens * w * h; k++) {
+    let x = ri(w), y = ri(h), [dx, dy] = dirs[ri(4)];
+    const len = 3 + ri(Math.max(w, h) - 2);
+    for (let s = 0; s < len; s++) {
+      if (!inb(x, y)) break;
+      g[y][x] = 'W';
+      if (rng() < 0.18) [dx, dy] = rng() < 0.5 ? [dy, dx] : [-dy, -dx];
+      x += dx; y += dy;
+    }
+  }
+  // inventory
+  const nSp = cfg.spores[0] + ri(cfg.spores[1] - cfg.spores[0] + 1);
+  const inv = [0, 0, 0, 0];
+  const pool = [0, 1];
+  if (rng() < cfg.extras) pool.push(2, 2);
+  if (rng() < cfg.extras) pool.push(3, 3);
+  inv[0] = 1;
+  if (nSp > 1) inv[rng() < 0.8 ? 1 : 0]++;
+  for (let k = 2; k < nSp; k++) inv[pool[ri(pool.length)]]++;
+  const soilCells = () => { const r = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x] === '.') r.push([x, y]); return r; };
+  const nearWood = (x, y) => dirs.some(([dx, dy]) => inb(x + dx, y + dy) && g[y + dy][x + dx] === 'W');
+  if (inv[2]) { // leaf patch
+    const sc = soilCells(); if (sc.length) {
+      let [x, y] = sc[ri(sc.length)]; const n = 6 + ri(6);
+      for (let s = 0; s < n * 3 && n > 0; s++) {
+        if (inb(x, y) && g[y][x] === '.') g[y][x] = 'L';
+        const [dx, dy] = dirs[ri(4)]; if (inb(x + dx, y + dy) && g[y + dy][x + dx] !== 'W') { x += dx; y += dy; }
+      }
+    }
+  }
+  if (inv[3]) { // humus seeds next to wood
+    const sc = soilCells().filter(([x, y]) => nearWood(x, y));
+    const n = 1 + ri(3);
+    for (let k = 0; k < n && sc.length; k++) { const [x, y] = sc.splice(ri(sc.length), 1)[0]; g[y][x] = 'h'; }
+  }
+  if (rng() < cfg.extras * 0.6) { // root network
+    const sc = soilCells().filter(([x, y]) => dirs.some(([dx, dy]) => inb(x + dx, y + dy) && 'WLh'.includes(g[y + dy][x + dx])));
+    if (sc.length >= 2) {
+      const a = sc.splice(ri(sc.length), 1)[0];
+      const far = sc.filter(([x, y]) => Math.abs(x - a[0]) + Math.abs(y - a[1]) >= 4);
+      if (far.length) { const b = far[ri(far.length)]; g[a[1]][a[0]] = '1'; g[b[1]][b[0]] = '1'; }
+    }
+  }
+  // rocks for texture
+  for (const [x, y] of soilCells()) if (rng() < 0.12) g[y][x] = '#';
+  let wind = null;
+  if (rng() < cfg.extras * 0.5) wind = 'NSEW'[ri(4)];
+  return { map: g.map(r => r.join('')), inv, wind };
+}
+
+function countPl(P) {
+  let total = 1;
+  const C = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+  for (let s = 0; s < 4; s++) if (P.inv[s]) {
+    let n = 0; for (let i = 0; i < P.N; i++) if (P.terrain[i] !== T.ROOT && edible(s, P.terrain[i])) n++;
+    if (n < P.inv[s]) return 0;
+    total *= C(n, P.inv[s]);
+  }
+  return total;
+}
+
+// Evaluate a board: returns best unique puzzle or null. Generator yields to let UI breathe.
+function* evaluateBoard(lv, tier) {
+  const cfg = TIERS[tier];
+  const P = parseLevel(lv);
+  const est = countPl(P);
+  if (est < cfg.minPl || est > cfg.maxPl) return null;
+  const groups = new Map();
+  let n = 0;
+  for (const pl of placements(P)) {
+    const st = newState(P, pl);
+    let walls = 0, deaths = 0, purple = 0, wind = 0, root = 0;
+    while (step(st)) {
+      const ev = st.events;
+      walls += ev.walls.length; if (ev.die.length) deaths++;
+      for (const j of ev.grow) { if (st.occ[j] === 4) purple++; if (P.terrain[j] === T.ROOT) root++; }
+      for (const [, j, k] of ev.wind) if (st.occ[j] === k + 1) wind++;
+    }
+    const key = mushKey(st);
+    const g = groups.get(key);
+    if (g) g.n++; else groups.set(key, { n: 1, pl, walls, deaths, purple, wind, root, t: st.t });
+    if (++n % 400 === 0) yield n;
+  }
+  let cands = [];
+  for (const [k, g] of groups) {
+    if (g.n !== 1 || !k) continue;
+    const m = k.split(',').length;
+    if (m < cfg.minM) continue;
+    if (P.inv[3] && !g.purple) continue;
+    if (P.wind && !g.wind) continue;
+    const mech = (g.walls ? 2 : 0) + (g.purple ? 3 : 0) + (g.wind ? 3 : 0) + (g.root ? 3 : 0);
+    cands.push({ k, g, m, cheap: m + mech + g.walls * 0.5 });
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.cheap - a.cheap);
+  cands = cands.slice(0, 40);
+  let best = null;
+  for (const c of cands) {
+    const cs = couplingStats(P, c.g.pl);
+    if (cs.give > 0 || cs.coupled < cfg.minCoupled || cs.coupled / cs.m < cfg.minRatio) continue;
+    if (tier === 'extreme' && !(c.g.purple || c.g.wind || c.g.root)) continue;
+    const mech = (c.g.walls ? 1 : 0) + (c.g.purple ? 2 : 0) + (c.g.wind ? 2 : 0) + (c.g.root ? 2 : 0);
+    c.cs = cs;
+    c.score = cs.coupled * 3 + cs.m * 0.6 + cs.inflAvg * 2 + mech;
+    if (!best || c.score > best.score) best = c;
+  }
+  if (!best) return null;
+  const targets = best.k.split(',').map(e => { const [i, s] = e.split(':').map(Number); return [i % P.w, (i / P.w) | 0, s]; });
+  const solution = best.g.pl.map(([i, s]) => [i % P.w, (i / P.w) | 0, s]);
+  return { map: lv.map, inv: lv.inv, wind: lv.wind, targets, solution, score: best.score, coupled: best.cs.coupled, placements: n };
+}
+
+function* generatePuzzle(seed, tier) {
+  const rng = mulberry32(seed);
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const lv = genBoard(rng, tier);
+    const r = yield* evaluateBoard(lv, tier);
+    if (r) { r.seed = seed; r.attempt = attempt; return r; }
+    yield -1;
+  }
+  return null;
+}
+
+if (typeof module !== 'undefined') module.exports = { mulberry32, TIERS, genBoard, evaluateBoard, generatePuzzle };
+
+const LEVELS = [{"name":"倒木","map":[".......","WWWWWWW","......."],"inv":[1,0,0,0],"wind":null,"targets":[[6,1,0]],"tip":"菌糸は食べられるマスへ毎ターン広がり、行き止まりでキノコになる。"},{"name":"十字路","map":["...W...","...W...","WWWWWWW","...W...","...W..."],"inv":[1,0,0,0],"wind":null,"targets":[[3,0,0],[6,2,0],[3,4,0]],"tip":"枝の先端すべてがキノコになる。"},{"name":"菌輪","map":[".WWWWW.",".W...W.","WW...WW",".W...W.",".WWWWW."],"inv":[1,0,0,0],"wind":null,"targets":[[0,2,0],[6,2,0],[5,4,0]],"tip":"同じ系統の菌糸は出会うと融合する。"},{"name":"帯線","map":[".........","WWWWWWWWW","........."],"inv":[1,1,0,0],"wind":null,"targets":[[0,1,0],[4,1,0],[6,1,1],[8,1,1]],"tip":"違う系統が同じマスへ同時に来ると、帯線(壁)ができる。"},{"name":"交差点","map":["..W....","..W....","WWWWWWW","..W..W.","..W..W.",".....W."],"inv":[1,1,0,0],"wind":null,"targets":[[0,2,0],[3,2,0],[4,2,1],[6,2,1],[2,4,0],[5,5,1]],"tip":"キノコの色も目標どおりに。"},{"name":"落ち葉","map":["LLLLL.W","L...L.W","L.WWWWW","L.W.L..","LLW.LLL"],"inv":[1,0,1,0],"wind":null,"targets":[[1,4,2],[2,4,0]],"tip":"黄の菌は落ち葉だけを食べる。木の菌糸とはすれ違う。"},{"name":"腐葉土","map":["WWWWW..","..W.W..","h.W.WWW","W.W...W","WWWWWhW"],"inv":[1,0,0,1],"wind":null,"targets":[[0,0,0],[1,0,3],[6,3,3],[3,4,3],[4,4,0],[6,4,0]],"tip":"食べ尽くした群体は死んで腐葉土になる。紫はそれを待つ。"},{"name":"菌根","map":["WWW....","W.W..LL","WW1..L.",".....L.","LLL1LL."],"inv":[1,0,1,0],"wind":null,"targets":[[2,1,0],[6,1,2],[1,2,0],[2,2,2]],"tip":"木の根は地下でつながっている。触れた瞬間、同じ番号の根すべてに菌糸が走る。"},{"name":"北風","map":["WWW.W..","..W.W..","WWW.WWW",".......","W.WWW.W","W...W.W"],"inv":[2,0,0,0],"wind":"S","targets":[[0,0,0],[0,2,0],[1,2,0],[6,2,0],[0,5,0],[6,5,0]],"tip":"キノコの胞子は風下へ2マス飛び、そこで新しい菌糸が始まる。"},{"name":"田の字","map":["WWWWWWW","W..W..W","W..W..W","WWWWWWW","W..W..W","W..W..W","WWWWWWW"],"inv":[2,1,0,0],"wind":null,"targets":[[6,0,0],[0,1,0],[3,2,1],[6,2,1],[0,4,1],[3,4,1],[6,5,0],[0,6,0]],"tip":""},{"name":"南風","map":["W.W.W.W","WWWWWWW","...W...",".WWWWW.",".W...W.",".WWWWW.","...W..."],"inv":[1,1,0,0],"wind":"N","targets":[[0,0,0],[2,0,0],[4,0,1],[6,0,1],[2,3,0],[4,3,1]],"tip":""},{"name":"地下の森","map":["LLLL.WW","L..1.W.","LL.L.WW","...L..W","WWW.hWW","W.W..W.","WWW1.WW"],"inv":[1,0,1,1],"wind":null,"targets":[[6,0,3],[3,3,2],[3,6,2],[5,6,3],[6,6,0]],"tip":""},{"name":"森の終わり","map":["WWWW.LLL","W..W.L.L","W.hWWL1L","WWWW.LLL","...W....",".1.WWWWW","LLL.h..W","L.LWWWWW"],"inv":[1,1,1,1],"wind":"E","targets":[[1,0,0],[2,0,3],[0,1,1],[0,2,3],[4,2,0],[6,2,0],[6,3,2],[3,4,0],[1,5,0],[3,7,0]],"tip":""}];
+
+const STR = [
+  { key: '白', name: 'カワラタケ', latin: 'Trametes versicolor', food: '倒木', col: '#efe6d2', dark: '#8f846f', thread: 'rgba(239,230,210,' },
+  { key: '赤', name: 'ツガサルノコシカケ', latin: 'Fomitopsis pinicola', food: '倒木', col: '#d0603f', dark: '#7a2f1f', thread: 'rgba(225,110,80,' },
+  { key: '黄', name: 'モリノカレバタケ', latin: 'Gymnopus dryophilus', food: '落ち葉', col: '#e6b04a', dark: '#8a6116', thread: 'rgba(240,190,90,' },
+  { key: '紫', name: 'ムラサキシメジ', latin: 'Lepista nuda', food: '腐葉土', col: '#b393e0', dark: '#5c4585', thread: 'rgba(185,155,235,' },
+];
+const TIERNAME = { easy: '若い森', hard: '深い森', extreme: '原生林' };
+const TIERDESC = { easy: '6×6・胞子2', hard: '7×7・胞子3', extreme: '8×8・胞子3〜4' };
+const WINDTXT = { N: ['南風', '↑'], S: ['北風', '↓'], E: ['西風', '→'], W: ['東風', '←'] };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- storage ----------
+function loadCleared() { try { return new Set(JSON.parse(localStorage.getItem('kinoko.cleared') || '[]')); } catch (e) { return new Set(); } }
+function saveCleared() { try { localStorage.setItem('kinoko.cleared', JSON.stringify([...G.cleared])); } catch (e) {} }
+
+const G = {
+  mode: 'campaign', idx: 0, lv: null, P: null, targets: new Map(),
+  placed: new Map(), sel: 0, st: null, phase: 'edit', auto: false, timer: null,
+  born: null, mushBorn: null, wallBorn: null, result: null, showSol: false,
+  cleared: loadCleared(), cs: 48, tier: null,
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('board'), ctx = canvas.getContext('2d');
+
+function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+// ---------- level flow ----------
+function loadLevel(lv) {
+  stopAuto();
+  G.lv = lv; G.P = parseLevel(lv);
+  G.targets = new Map(lv.targets.map(([x, y, s]) => [y * G.P.w + x, s]));
+  G.placed = new Map(); G.st = null; G.phase = 'edit'; G.result = null; G.showSol = false;
+  G.sel = lv.inv.findIndex(n => n > 0);
+  G.born = new Float64Array(G.P.N); G.mushBorn = new Float64Array(G.P.N); G.wallBorn = new Float64Array(G.P.N);
+  if (G.mode === 'campaign') {
+    $('specimen').textContent = '標本 No.' + String(G.idx + 1).padStart(2, '0') + ' / ' + LEVELS.length;
+    $('stagename').textContent = lv.name;
+    $('tip').textContent = lv.tip || '';
+  } else {
+    $('specimen').textContent = 'ランダム ・ ' + TIERNAME[G.tier] + ' ・ 種番号 ' + lv.seed;
+    $('stagename').textContent = '名もなき森';
+    $('tip').textContent = '';
+  }
+  $('windChip').innerHTML = lv.wind ? '風 <b>' + WINDTXT[lv.wind][1] + '</b> ' + WINDTXT[lv.wind][0] : '無風';
+  layout(); ui(); render();
+  snapshot();
+}
+
+function remaining(s) { let n = 0; for (const v of G.placed.values()) if (v === s) n++; return G.lv.inv[s] - n; }
+function allPlaced() { return G.lv.inv.every((n, s) => remaining(s) === 0); }
+function terrainNow(i) { return G.st ? G.st.terrain[i] : G.P.terrain[i]; }
+
+function canPlace(s, i) { return remaining(s) > 0 && G.P.terrain[i] !== T.ROOT && edible(s, G.P.terrain[i]) && !G.placed.has(i); }
+
+function tapCell(i) {
+  if (G.phase !== 'edit') { toast('「配置に戻る」で胞子を置き直せる'); return; }
+  if (G.placed.has(i)) { const s = G.placed.get(i); G.placed.delete(i); G.sel = s; ui(); render(); snapshot(); return; }
+  let s = G.sel;
+  if (!canPlace(s, i)) {
+    const alt = [0, 1, 2, 3].find(k => canPlace(k, i));
+    if (alt === undefined) {
+      const t = G.P.terrain[i];
+      if (t === T.ROOT) toast('根の上には胞子を置けない');
+      else if (remaining(s) <= 0 && G.lv.inv.some((n, k) => remaining(k) > 0)) toast('このマスに置ける胞子が残っていない');
+      else if (remaining(s) <= 0) toast('胞子は全部置いた。発芽させよう');
+      else toast(STR[s].key + 'の胞子は' + STR[s].food + 'にしか置けない');
+      return;
+    }
+    s = alt; G.sel = alt;
+  }
+  G.placed.set(i, s);
+  if (remaining(s) === 0) { const nx = [0, 1, 2, 3].find(k => remaining(k) > 0); if (nx !== undefined) G.sel = nx; }
+  ui(); render(); snapshot();
+}
+
+function begin() {
+  G.st = newState(G.P, [...G.placed.entries()]);
+  G.phase = 'run'; G.result = null;
+  const now = performance.now();
+  for (const i of G.placed.keys()) G.born[i] = now;
+}
+
+function tick() {
+  const alive = step(G.st);
+  const now = performance.now(), ev = G.st.events;
+  if (alive) {
+    for (const j of ev.grow) G.born[j] = now;
+    for (const j of ev.fruit) G.mushBorn[j] = now;
+    for (const j of ev.walls) G.wallBorn[j] = now;
+    animate(500);
+  } else finish();
+  ui();
+}
+
+function finish() {
+  stopAuto();
+  G.phase = 'done';
+  const st = G.st, wrong = [], missing = [];
+  for (let i = 0; i < G.P.N; i++) {
+    const m = st.mush[i] ? st.mush[i] - 1 : -1;
+    const t = G.targets.has(i) ? G.targets.get(i) : -1;
+    if (m >= 0 && m !== t) wrong.push(i);
+    if (t >= 0 && m !== t) missing.push(i);
+  }
+  const win = !wrong.length && !missing.length;
+  G.result = { win, wrong, missing };
+  if (win && G.mode === 'campaign') { G.cleared.add(G.idx); saveCleared(); }
+  animate(600); ui(); render();
+}
+
+function stopAuto() { G.auto = false; if (G.timer) { clearInterval(G.timer); G.timer = null; } }
+function startAuto() {
+  if (G.phase === 'edit') { if (!allPlaced()) return; begin(); }
+  G.auto = true;
+  G.timer = setInterval(() => { if (G.phase === 'run') tick(); else stopAuto(); }, reduce ? 160 : 340);
+  ui();
+}
+
+function backToEdit() { stopAuto(); G.st = null; G.phase = 'edit'; G.result = null; ui(); render(); }
+
+// ---------- UI ----------
+function sporeIcon(s) {
+  const c = STR[s].col;
+  return '<svg class="dot" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="' + c + '" stroke-opacity=".5" stroke-dasharray="2 3"/>' +
+    '<circle cx="13" cy="13" r="3.2" fill="' + c + '"/><circle cx="7.5" cy="11" r="1.8" fill="' + c + '"/><circle cx="18" cy="9" r="1.8" fill="' + c + '"/><circle cx="17" cy="17.5" r="1.8" fill="' + c + '"/><circle cx="9.5" cy="18" r="1.5" fill="' + c + '"/></svg>';
+}
+
+function ui() {
+  const tray = $('tray');
+  tray.innerHTML = '';
+  G.lv.inv.forEach((n, s) => {
+    if (!n) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'spbtn' + (G.sel === s && G.phase === 'edit' ? ' sel' : '');
+    b.style.setProperty('--sc', STR[s].col);
+    b.disabled = G.phase !== 'edit';
+    b.innerHTML = sporeIcon(s) + '<span class="nm"><b>' + STR[s].key + '</b>' + STR[s].food + '<small>' + STR[s].name + '</small></span><span class="cnt">' + remaining(s) + '</span>';
+    b.setAttribute('aria-label', STR[s].key + 'の胞子 残り' + remaining(s));
+    b.onclick = () => { G.sel = s; ui(); };
+    tray.appendChild(b);
+  });
+  const run = $('runBtn'), stp = $('stepBtn'), rst = $('resetBtn');
+  if (G.phase === 'edit') {
+    run.textContent = '発芽させる'; run.disabled = !allPlaced();
+    stp.textContent = '1刻進む'; stp.disabled = !allPlaced();
+    rst.textContent = '全回収'; rst.disabled = G.placed.size === 0;
+  } else if (G.phase === 'run') {
+    run.textContent = G.auto ? '一時停止' : '再開'; run.disabled = false;
+    stp.textContent = '1刻進む'; stp.disabled = G.auto;
+    rst.textContent = '配置に戻る'; rst.disabled = false;
+  } else {
+    run.textContent = 'もう一度見る'; run.disabled = false;
+    stp.textContent = '1刻進む'; stp.disabled = true;
+    rst.textContent = '配置に戻る'; rst.disabled = false;
+  }
+  $('turn').textContent = G.st ? G.st.t : 0;
+  // result
+  const r = $('result'), row = $('resRow');
+  row.innerHTML = '';
+  if (G.result) {
+    r.className = 'result on ' + (G.result.win ? 'win' : 'lose');
+    if (G.result.win) {
+      $('resTitle').textContent = 'すべての印に実った';
+      $('resText').textContent = G.mode === 'campaign' ? (G.idx + 1 === LEVELS.length && G.cleared.size >= LEVELS.length ? '全ての森で採集を終えた。ランダムの森が開いた。' : '採集成功。' + G.st.t + '刻で森が静まった。') : '解けた。種番号 ' + G.lv.seed + ' の森。';
+      if (G.mode === 'campaign' && G.idx + 1 < LEVELS.length) addBtn(row, '次の森へ', true, () => { G.idx++; loadLevel(LEVELS[G.idx]); });
+      if (G.mode === 'campaign' && G.cleared.size >= LEVELS.length) addBtn(row, 'ランダムの森へ', G.idx + 1 === LEVELS.length, openStages);
+      if (G.mode === 'random') addBtn(row, '新しい森', true, () => startRandom(G.tier));
+    } else {
+      $('resTitle').textContent = '実りが合わない';
+      const a = [];
+      if (G.result.wrong.length) a.push('余計な・色違いのキノコ ' + G.result.wrong.length + '本');
+      if (G.result.missing.length) a.push('実らなかった印 ' + G.result.missing.length + '個');
+      $('resText').textContent = a.join(' / ') + '。赤い×が外れた場所。';
+      addBtn(row, '配置に戻る', true, backToEdit);
+    }
+  } else r.className = 'result';
+  if (G.mode === 'random' && !(G.result && G.result.win)) {
+    const sr = $('result');
+    if (!G.result) { sr.className = 'result on'; $('resTitle').textContent = 'ランダムの森'; $('resText').textContent = '解はちょうど1通り。ほかの胞子と連動する印 ' + (G.lv.coupled ?? '?') + ' / ' + G.lv.targets.length + '。'; }
+    addBtn(row, G.showSol ? '答えを隠す' : '答えを見る', false, () => { G.showSol = !G.showSol; ui(); render(); });
+    addBtn(row, '別の森', false, () => startRandom(G.tier));
+  }
+}
+function addBtn(row, label, primary, fn) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.onclick = fn; row.appendChild(b);
+}
+
+let toastT = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+
+$('runBtn').onclick = () => {
+  if (G.phase === 'edit') startAuto();
+  else if (G.phase === 'run') { if (G.auto) { stopAuto(); ui(); } else startAuto(); }
+  else { // replay
+    begin(); startAuto();
+  }
+};
+$('stepBtn').onclick = () => {
+  if (G.phase === 'edit') { if (!allPlaced()) return; begin(); }
+  if (G.phase === 'run') tick();
+  render();
+};
+$('resetBtn').onclick = () => {
+  if (G.phase === 'edit') { G.placed.clear(); G.sel = G.lv.inv.findIndex(n => n > 0); ui(); render(); snapshot(); }
+  else backToEdit();
+};
+
+canvas.addEventListener('pointerdown', e => {
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / G.cs), y = Math.floor((e.clientY - r.top) / G.cs);
+  if (x < 0 || y < 0 || x >= G.P.w || y >= G.P.h) return;
+  tapCell(y * G.P.w + x);
+});
+
+// ---------- stages overlay ----------
+function openStages() {
+  const grid = $('stageGrid'); grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    const open = i === 0 || G.cleared.has(i - 1) || G.cleared.has(i);
+    b.className = 'tile' + (G.cleared.has(i) ? ' done' : '') + (G.mode === 'campaign' && G.idx === i ? ' cur' : '');
+    b.disabled = !open;
+    b.innerHTML = '<span class="no">No.' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + (open ? lv.name : '???') + '</span>';
+    b.onclick = () => { closeStages(); G.mode = 'campaign'; G.idx = i; loadLevel(LEVELS[i]); };
+    grid.appendChild(b);
+  });
+  $('progressText').textContent = '採集済み ' + G.cleared.size + ' / ' + LEVELS.length;
+  const unlocked = G.cleared.size >= LEVELS.length;
+  $('randNote').textContent = unlocked ? '解がちょうど1通りで、胞子を1つずらすと複数の印が崩れる森だけを選んで生成する。種番号を入れれば同じ森を再現できる。' : '全' + LEVELS.length + 'の森で採集を終えると開く。解がちょうど1通りで、印どうしが絡み合った森だけが生成される。';
+  const tiers = $('tiers'); tiers.innerHTML = '';
+  for (const k of ['easy', 'hard', 'extreme']) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.disabled = !unlocked;
+    b.innerHTML = '<span class="no">' + TIERDESC[k] + '</span><span class="nm">' + (unlocked ? TIERNAME[k] : '🔒 ' + TIERNAME[k]) + '</span>';
+    b.onclick = () => { closeStages(); const v = parseInt($('seedInput').value, 10); startRandom(k, Number.isFinite(v) ? v : undefined); };
+    tiers.appendChild(b);
+  }
+  $('seedInput').disabled = !unlocked;
+  $('stages').classList.add('on');
+}
+function closeStages() { $('stages').classList.remove('on'); }
+$('openStages').onclick = openStages;
+$('closeStages').onclick = closeStages;
+$('stages').addEventListener('click', e => { if (e.target === $('stages')) closeStages(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStages(); });
+
+// ---------- random ----------
+let genJob = 0;
+function startRandom(tier, seed) {
+  stopAuto();
+  const job = ++genJob;
+  if (seed === undefined) seed = Math.floor(Math.random() * 900000) + 100000;
+  G.mode = 'random'; G.tier = tier;
+  const msg = $('genmsg'); msg.classList.add('on');
+  msg.textContent = '森を育てています…';
+  const it = generatePuzzle(seed, tier);
+  let attempts = 0;
+  function pump() {
+    if (job !== genJob) return;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 24) {
+      const r = it.next();
+      if (r.done) {
+        msg.classList.remove('on');
+        if (!r.value) { toast('この種番号では森が育たなかった。別の番号で'); return; }
+        const lv = r.value;
+        lv.name = '名もなき森';
+        G.randLv = lv;
+        loadLevel(lv);
+        return;
+      }
+      if (r.value === -1) attempts++;
+    }
+    msg.textContent = '森を育てています… 試した地形 ' + (attempts + 1) + ' 枚';
+    setTimeout(pump, 0);
+  }
+  pump();
+}
+
+// ---------- drawing ----------
+function layout() {
+  const wrap = $('boardwrap');
+  const avail = Math.min(wrap.clientWidth - 18, 560);
+  G.cs = Math.max(30, Math.floor(avail / G.P.w));
+  const W = G.cs * G.P.w, H = G.cs * G.P.h, dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', () => { if (G.P) { layout(); render(); } });
+
+let animUntil = 0, rafOn = false;
+function animate(ms) {
+  animUntil = Math.max(animUntil, performance.now() + (reduce ? 0 : ms));
+  if (!rafOn) { rafOn = true; requestAnimationFrame(loop); }
+}
+function loop() { render(); if (performance.now() < animUntil || G.auto) requestAnimationFrame(loop); else rafOn = false; }
+
+function ease(p) { p = Math.min(1, Math.max(0, p)); return 1 - Math.pow(1 - p, 3); }
+function back(p) { p = Math.min(1, Math.max(0, p)); const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }
+
+function drawTerrain(i, t, x0, y0, cs) {
+  const P = G.P;
+  const r = k => hash(i, k);
+  // base soil
+  ctx.fillStyle = '#251b15'; ctx.fillRect(x0, y0, cs, cs);
+  ctx.fillStyle = 'rgba(255,240,220,0.035)';
+  for (let k = 0; k < 6; k++) ctx.fillRect(x0 + r(k) * cs, y0 + r(k + 20) * cs, 1.5, 1.5);
+  const same = d => { const j = i + d; return j >= 0 && j < P.N && Math.abs((j % P.w) - (i % P.w)) <= 1 && terrainNow(j) === t; };
+  if (t === T.WOOD) {
+    const L = (i % P.w) > 0 && same(-1), R = (i % P.w) < P.w - 1 && same(1), U = same(-P.w), D = same(P.w);
+    const pad = cs * 0.14;
+    ctx.fillStyle = '#6e4a2e';
+    ctx.fillRect(x0 + (L ? 0 : pad), y0 + (U ? 0 : pad), cs - (L ? 0 : pad) - (R ? 0 : pad), cs - (U ? 0 : pad) - (D ? 0 : pad));
+    // bark grain
+    ctx.strokeStyle = 'rgba(30,18,10,0.45)'; ctx.lineWidth = 1;
+    const horiz = (L || R) && !(U || D) ? true : (U || D) && !(L || R) ? false : r(3) < 0.5;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      if (horiz) { const yy = y0 + pad + (cs - 2 * pad) * (0.2 + 0.3 * k) + r(k + 5) * 3; ctx.moveTo(x0 + (L ? 0 : pad + 2), yy); ctx.lineTo(x0 + cs - (R ? 0 : pad + 2), yy + r(k + 9) * 2 - 1); }
+      else { const xx = x0 + pad + (cs - 2 * pad) * (0.2 + 0.3 * k) + r(k + 5) * 3; ctx.moveTo(xx, y0 + (U ? 0 : pad + 2)); ctx.lineTo(xx + r(k + 9) * 2 - 1, y0 + cs - (D ? 0 : pad + 2)); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,220,170,0.08)';
+    ctx.fillRect(x0 + (L ? 0 : pad), y0 + (U ? 0 : pad), cs - (L ? 0 : pad) - (R ? 0 : pad), 2);
+    if (!L && !R && !U && !D) { // lone stump: show rings
+      ctx.strokeStyle = 'rgba(255,220,170,0.25)'; ctx.beginPath(); ctx.arc(x0 + cs / 2, y0 + cs / 2, cs * 0.18, 0, 7); ctx.stroke();
+    }
+  } else if (t === T.LEAF) {
+    ctx.fillStyle = '#3a2614'; ctx.fillRect(x0 + 1, y0 + 1, cs - 2, cs - 2);
+    const cols = ['#b8682a', '#94501f', '#cf8a3a', '#7d5a22'];
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(x0 + cs * (0.22 + 0.56 * r(k + 30)), y0 + cs * (0.22 + 0.56 * r(k + 40)));
+      ctx.rotate(r(k + 50) * Math.PI * 2);
+      ctx.fillStyle = cols[Math.floor(r(k + 60) * 4)];
+      ctx.beginPath(); ctx.ellipse(0, 0, cs * 0.2, cs * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,20,5,0.5)'; ctx.beginPath(); ctx.moveTo(-cs * 0.18, 0); ctx.lineTo(cs * 0.18, 0); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (t === T.HUMUS) {
+    ctx.fillStyle = '#3d2919'; ctx.fillRect(x0 + 1, y0 + 1, cs - 2, cs - 2);
+    for (let k = 0; k < 14; k++) {
+      ctx.fillStyle = r(k + 70) < 0.5 ? 'rgba(20,10,5,0.55)' : 'rgba(150,110,70,0.35)';
+      ctx.beginPath(); ctx.arc(x0 + 3 + r(k + 80) * (cs - 6), y0 + 3 + r(k + 90) * (cs - 6), 1 + r(k + 100) * 2, 0, 7); ctx.fill();
+    }
+  } else if (t === T.ROCK) {
+    ctx.fillStyle = '#4f4741';
+    ctx.beginPath();
+    const cx = x0 + cs / 2, cy = y0 + cs / 2;
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = cs * (0.26 + 0.1 * r(k + 110)); ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.8); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(cx - cs * 0.12, cy - cs * 0.16, cs * 0.16, 2);
+  } else if (t === T.ROOT) {
+    ctx.strokeStyle = '#c9a46a'; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      ctx.lineWidth = cs * (0.09 - k * 0.022);
+      ctx.beginPath();
+      const a = r(k + 120) * Math.PI * 2;
+      ctx.moveTo(x0 + cs / 2, y0 + cs / 2);
+      ctx.quadraticCurveTo(x0 + cs / 2 + Math.cos(a + 1) * cs * 0.3, y0 + cs / 2 + Math.sin(a + 1) * cs * 0.3, x0 + cs / 2 + Math.cos(a) * cs * 0.48, y0 + cs / 2 + Math.sin(a) * cs * 0.48);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.arc(x0 + cs / 2, y0 + cs / 2, cs * 0.17, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2a1d12'; ctx.font = '700 ' + Math.round(cs * 0.24) + 'px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(P.net[i] + 1), x0 + cs / 2, y0 + cs / 2 + 1);
+  }
+}
+
+function drawSpore(cx, cy, cs, s, alpha) {
+  const c = STR[s].col;
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = c; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, cs * 0.34, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = c;
+  const pts = [[0, 0, .12], [-.2, -.07, .07], [.19, -.15, .07], [.15, .17, .07], [-.13, .19, .06]];
+  for (const [dx, dy, rr] of pts) { ctx.beginPath(); ctx.arc(cx + dx * cs, cy + dy * cs, rr * cs, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+
+function drawMush(cx, cy, cs, s, sc, ghost) {
+  const st = STR[s];
+  ctx.save(); ctx.translate(cx, cy + cs * 0.06); ctx.scale(sc, sc);
+  ctx.globalAlpha = ghost ? 0.22 : 1;
+  // stem
+  ctx.fillStyle = ghost ? st.col : '#e9dcc0';
+  ctx.beginPath(); ctx.moveTo(-cs * 0.07, -cs * 0.02); ctx.lineTo(-cs * 0.09, cs * 0.26); ctx.quadraticCurveTo(0, cs * 0.31, cs * 0.09, cs * 0.26); ctx.lineTo(cs * 0.07, -cs * 0.02); ctx.fill();
+  // cap
+  ctx.fillStyle = st.col;
+  ctx.beginPath(); ctx.moveTo(-cs * 0.34, cs * 0.02); ctx.bezierCurveTo(-cs * 0.32, -cs * 0.34, cs * 0.32, -cs * 0.34, cs * 0.34, cs * 0.02); ctx.quadraticCurveTo(0, cs * 0.09, -cs * 0.34, cs * 0.02); ctx.fill();
+  if (!ghost) {
+    ctx.strokeStyle = st.dark; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(-cs * 0.1, -cs * 0.14, cs * 0.07, cs * 0.035, -0.5, 0, 7); ctx.fill();
+    if (s === 1) { ctx.strokeStyle = '#f0c27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-cs * 0.3, -cs * 0.02); ctx.quadraticCurveTo(0, cs * 0.03, cs * 0.3, -cs * 0.02); ctx.stroke(); }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+function render() {
+  if (!G.P) return;
+  const P = G.P, cs = G.cs, now = performance.now(), st = G.st;
+  ctx.clearRect(0, 0, P.w * cs, P.h * cs);
+  for (let i = 0; i < P.N; i++) drawTerrain(i, terrainNow(i), (i % P.w) * cs, ((i / P.w) | 0) * cs, cs);
+  // faint grid
+  ctx.strokeStyle = 'rgba(255,240,220,0.04)'; ctx.lineWidth = 1;
+  for (let x = 1; x < P.w; x++) { ctx.beginPath(); ctx.moveTo(x * cs + .5, 0); ctx.lineTo(x * cs + .5, P.h * cs); ctx.stroke(); }
+  for (let y = 1; y < P.h; y++) { ctx.beginPath(); ctx.moveTo(0, y * cs + .5); ctx.lineTo(P.w * cs, y * cs + .5); ctx.stroke(); }
+
+  if (st) {
+    // mycelium
+    for (let i = 0; i < P.N; i++) {
+      if (!st.occ[i]) continue;
+      const s = st.occ[i] - 1, x0 = (i % P.w) * cs, y0 = ((i / P.w) | 0) * cs, cx = x0 + cs / 2, cy = y0 + cs / 2;
+      const p = reduce ? 1 : ease((now - G.born[i]) / 420);
+      ctx.fillStyle = STR[s].thread + (0.13 * p) + ')'; ctx.fillRect(x0, y0, cs, cs);
+      ctx.strokeStyle = STR[s].thread + '0.85)'; ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.5, cs * 0.07);
+      for (const j of P.nb[i]) if (st.occ[j] === st.occ[i]) {
+        const mx = ((j % P.w) + 0.5) * cs, my = (((j / P.w) | 0) + 0.5) * cs;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (mx - cx) * 0.5 * p, cy + (my - cy) * 0.5 * p); ctx.stroke();
+      }
+      ctx.lineWidth = 1; ctx.strokeStyle = STR[s].thread + '0.55)';
+      for (let k = 0; k < 6; k++) {
+        const a = hash(i, k + 200) * Math.PI * 2, rr = cs * (0.2 + 0.25 * hash(i, k + 210)) * p;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(cx + Math.cos(a + .6) * rr * .6, cy + Math.sin(a + .6) * rr * .6, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); ctx.stroke();
+      }
+      if (st.active[i] && st.spore[i]) drawSpore(cx, cy, cs, s, 0.95);
+      else if (st.active[i]) {
+        const pulse = reduce ? 1 : 0.7 + 0.3 * Math.sin(now / 160 + i);
+        ctx.fillStyle = STR[s].col; ctx.globalAlpha = pulse;
+        ctx.beginPath(); ctx.arc(cx, cy, cs * 0.09, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+    // zone lines
+    for (let i = 0; i < P.N; i++) {
+      if (!st.wall[i]) continue;
+      const x0 = (i % P.w) * cs, y0 = ((i / P.w) | 0) * cs;
+      const p = reduce ? 1 : ease((now - G.wallBorn[i]) / 300);
+      ctx.fillStyle = 'rgba(8,5,3,' + (0.85 * p) + ')'; ctx.fillRect(x0, y0, cs, cs);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        for (let q = 0; q <= 6; q++) {
+          const xx = x0 + cs * q / 6, yy = y0 + cs * (0.35 + 0.3 * k) + (hash(i, q + k * 10 + 300) - 0.5) * cs * 0.22;
+          ctx[q ? 'lineTo' : 'moveTo'](xx, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(239,230,210,0.12)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, y0 + .5, cs - 1, cs - 1);
+    }
+  }
+  // targets
+  for (const [i, s] of G.targets) {
+    const cx = (i % P.w + .5) * cs, cy = (((i / P.w) | 0) + .5) * cs;
+    const hasRight = st && st.mush[i] === s + 1;
+    ctx.strokeStyle = STR[s].col; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.globalAlpha = hasRight ? 0.9 : 0.75;
+    ctx.beginPath(); ctx.arc(cx, cy, cs * 0.42, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    if (!(st && st.mush[i])) drawMush(cx, cy, cs * 0.8, s, 1, true);
+  }
+  // mushrooms
+  if (st) for (let i = 0; i < P.N; i++) {
+    if (!st.mush[i]) continue;
+    const s = st.mush[i] - 1, cx = (i % P.w + .5) * cs, cy = (((i / P.w) | 0) + .5) * cs;
+    const p = reduce ? 1 : back((now - G.mushBorn[i]) / 380);
+    drawMush(cx, cy, cs * 0.84, s, Math.max(0.01, p), false);
+  }
+  // placed spores (edit)
+  if (G.phase === 'edit') for (const [i, s] of G.placed) drawSpore((i % P.w + .5) * cs, (((i / P.w) | 0) + .5) * cs, cs, s, 1);
+  // solution ghosts
+  if (G.showSol && G.lv.solution) for (const [x, y, s] of G.lv.solution) {
+    const cx = (x + .5) * cs, cy = (y + .5) * cs;
+    ctx.strokeStyle = STR[s].col; ctx.lineWidth = 2.5; ctx.globalAlpha = .9;
+    ctx.beginPath(); ctx.rect(x * cs + 3, y * cs + 3, cs - 6, cs - 6); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = STR[s].col; ctx.font = '700 ' + Math.round(cs * .26) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(STR[s].key, x * cs + 6, y * cs + 5);
+  }
+  // result marks
+  if (G.result && !G.result.win) {
+    ctx.strokeStyle = '#e2574c'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const i of new Set([...G.result.wrong, ...G.result.missing])) {
+      const x0 = (i % P.w) * cs, y0 = ((i / P.w) | 0) * cs, m = cs * 0.62;
+      ctx.beginPath(); ctx.moveTo(x0 + m, y0 + cs * .12); ctx.lineTo(x0 + cs * .88, y0 + cs * .38); ctx.moveTo(x0 + cs * .88, y0 + cs * .12); ctx.lineTo(x0 + m, y0 + cs * .38); ctx.stroke();
+    }
+  }
+}
+
+// ---------- species legend ----------
+$('species').innerHTML = STR.map(s => '<div><span class="sw" style="background:' + s.col + '"></span><b>' + s.key + '</b><span>' + s.name + ' <i>' + s.latin + '</i> ・ ' + s.food + '</span></div>').join('') +
+  '<div><span class="sw" style="background:#c9a46a"></span><b>根</b><span>木の根。数字が同じ根は地下でつながる</span></div>' +
+  '<div><span class="sw" style="background:#000;border:1px solid #555"></span><b>帯線</b><span>二つの菌がぶつかった跡。誰も通れない</span></div>';
+
+// ---------- boot ----------
+function snapshot() { /* registered below */ }
+function start(data) {
+  data = data || {};
+  if (data.mode === 'random' && data.lv) { G.mode = 'random'; G.tier = data.tier; loadLevel(data.lv); }
+  else {
+    let idx = typeof data.idx === 'number' ? data.idx : 0;
+    if (typeof data.idx !== 'number') { for (let i = 0; i < LEVELS.length; i++) if (!G.cleared.has(i)) { idx = i; break; } if (G.cleared.size >= LEVELS.length) idx = LEVELS.length - 1; }
+    G.idx = idx; loadLevel(LEVELS[idx]);
+  }
+  if (data.placed) { for (const [i, s] of data.placed) G.placed.set(i, s); ui(); render(); }
+}
+try { window.claude?.hot?.snapshot(() => ({ mode: G.mode, idx: G.idx, tier: G.tier, lv: G.mode === 'random' ? G.lv : null, placed: [...G.placed.entries()] })); } catch (e) {}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+</script>
+<script src="../../back.js"></script>
+</body>
+</html>

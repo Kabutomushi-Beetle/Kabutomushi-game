@@ -1,0 +1,1325 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>グリップリミット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+/* Layout: full-bleed pixel canvas; HUD strips float top, buttons bottom. Single committed night-ink look. */
+:root{
+  --ink:#0f0c14; --panel:rgba(18,15,26,.86); --line:#3b3452; --paper:#efe6d6; --dim:#9d93ad;
+  --chalk:#f6f4ec; --ok:#7fd36b; --warn:#f2c14e; --risk:#ff5a3c; --helmet:#f4c430; --jacket:#e24a30;
+  --px:'DotGothic16', 'Osaka-Mono', 'MS Gothic', ui-monospace, monospace;
+  color-scheme:dark;
+}
+html,body{height:100%;}
+body{background:var(--ink);color:var(--paper);font-family:var(--px);overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none;}
+#app{position:fixed;inset:0;overflow:hidden;background:var(--ink);}
+#cv{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;display:block;}
+.hud{position:absolute;left:0;right:0;top:0;pointer-events:none;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.alt{display:flex;align-items:baseline;gap:3px;text-shadow:2px 2px 0 #000;line-height:1}
+.alt b{font-weight:400;font-size:26px;color:var(--chalk);font-variant-numeric:tabular-nums}
+.alt i{font-style:normal;font-size:13px;color:var(--paper)}
+.alt span{margin-left:8px;font-size:12px;color:var(--helmet)}
+#menu{pointer-events:auto;font-size:18px;line-height:1;padding:5px 10px}
+.pad{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  display:grid;grid-template-columns:repeat(2,52px);gap:5px}
+.m{position:relative;height:38px;font-family:var(--px);font-size:12px;color:var(--paper);background:var(--panel);border:2px solid var(--line);
+  padding:0 0 4px;cursor:pointer;touch-action:none;box-shadow:0 2px 0 #000;overflow:hidden}
+.m[aria-pressed="true"]{border-color:var(--helmet);color:var(--helmet);background:#2a2412}
+.m[data-pump="1"]{box-shadow:0 2px 0 #000,inset 0 0 0 2px #a64dff}
+.m .fill{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--ok)}
+.m .fill[data-lv="warn"]{background:var(--warn)} .m .fill[data-lv="risk"]{background:var(--risk)}
+.banner{position:absolute;left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-align:center;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,rgba(10,8,14,.78) 20%,rgba(10,8,14,.78) 80%,transparent);
+  animation:bn 3.4s steps(12) forwards}
+.banner small{font-size:11px;letter-spacing:.3em;color:var(--dim)}
+.banner b{font-weight:400;font-size:28px;color:var(--helmet);text-shadow:2px 2px 0 var(--jacket),4px 4px 0 #000}
+.banner span{font-size:13px;color:var(--paper)}
+@keyframes bn{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.card h2{margin:0;font-weight:400;font-size:22px;color:var(--helmet)}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);pointer-events:none;background:var(--panel);border:2px solid var(--line);
+  padding:6px 12px;font-size:14px;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 0 #000}
+.toast.show{opacity:1} .toast.bad{border-color:var(--risk);color:#ffd8cf} .toast.warn{border-color:var(--warn);color:#fff1c9}
+button{font-family:var(--px);font-size:13px;color:var(--paper);background:var(--panel);border:2px solid var(--line);padding:6px 10px;box-shadow:0 2px 0 #000;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:2px solid var(--helmet);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,14,.72);padding:16px max(16px,env(safe-area-inset-left,0px)) 16px max(16px,env(safe-area-inset-right,0px));overflow:auto}
+.card{background:#16121f;border:3px solid var(--line);box-shadow:0 0 0 3px #000,0 8px 0 3px #000;max-width:440px;width:100%;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.card h1{margin:0;font-weight:400;font-size:34px;letter-spacing:.04em;line-height:1.1;color:var(--helmet);text-shadow:3px 3px 0 var(--jacket),5px 5px 0 #000;text-wrap:balance}
+.card .sub{margin:0;color:var(--dim);font-size:13px}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.55}
+.card li{padding-left:14px;position:relative}
+.card li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;background:var(--helmet)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;background:#0f0c14;border:2px solid var(--line);padding:8px 10px}
+.legend dt{color:var(--chalk)} .legend dd{margin:0;color:var(--dim)}
+.go{font-size:18px;padding:10px;background:var(--jacket);border-color:#000;color:#fff;text-shadow:1px 1px 0 #000}
+.go:disabled{opacity:.5}
+.res{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.res dd{margin:0;font-variant-numeric:tabular-nums;color:var(--chalk)} .res dt{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){ .toast{transition:none} }
+</style>
+
+<div id="app">
+  <canvas id="cv" aria-label="クライミングゲーム画面"></canvas>
+  <div class="hud">
+    <div class="toprow">
+      <div class="alt"><b id="alt">0.0</b><i>m</i><span id="pitch">P1 取り付き</span></div>
+      <button id="menu" aria-label="メニュー">≡</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="banner" id="banner" hidden><small id="bnK">PITCH 2 / 4</small><b id="bnT">スラブ</b><span id="bnS"></span></div>
+  <div class="pad" role="group" aria-label="動かす手足">
+    <button class="m" id="m0" aria-pressed="false" aria-label="左手">左手<span class="fill" id="mb0"></span></button>
+    <button class="m" id="m1" aria-pressed="true" aria-label="右手">右手<span class="fill" id="mb1"></span></button>
+    <button class="m" id="m2" aria-pressed="false" aria-label="左足">左足<span class="fill" id="mb2"></span></button>
+    <button class="m" id="m3" aria-pressed="false" aria-label="右足">右足<span class="fill" id="mb3"></span></button>
+  </div>
+  <div class="ov" id="menuOv" hidden>
+    <div class="card">
+      <h2>一時停止</h2>
+      <dl class="res"><dt>到達</dt><dd id="sBest">—</dd><dt>落下</dt><dd id="sFalls">—</dd><dt>時間</dt><dd id="sTime">—</dd></dl>
+      <div class="row3"><button id="how">遊び方</button><button id="snd">音 ON</button><button id="rst">やり直す</button></div>
+      <button class="go" id="close">再開</button>
+    </div>
+  </div>
+
+  <div class="ov" id="intro">
+    <div class="card">
+      <h1>グリップリミット</h1>
+      <p class="sub">花崗岩の北壁 52.5m・ロープなし。腕が限界を超えたら、落ちる。</p>
+      <ul>
+        <li>右下のボタンで<b>動かす手足を選び</b>、<b>画面のどこでもドラッグ</b>。指を離すとその場所の岩を掴む(PCは Q W A S で選択)。</li>
+        <li>体は自動でついてくる。手を遠くへ伸ばすと体ごと伸び上がり、足を高く掴むと脚で押し上がる。</li>
+        <li>輪の色が掴める強さ。掴んだ手足の上に赤いバーが出たら限界寸前。両手が離れると壁から剥がれる。</li>
+        <li>4ピッチ構成。岩棚(テラス)に両足で立つと腕の疲れが抜ける。最終ピッチは突風に注意。</li>
+      </ul>
+      <dl class="legend">
+        <dt>クラック</dt><dd>黒い割れ目。手でも足でもよく効く</dd>
+        <dt>エッジ</dt><dd>岩の出っ張りの上面(明るい面)</dd>
+        <dt>岩肌</dt><dd>平らな面。足のスメアなら効くが手はつらい</dd>
+        <dt>苔・雪</dt><dd>緑の苔と白い雪はほとんど効かない</dd>
+        <dt>ガバ他</dt><dd>突き出た石はガバ85kg・ポケット42kg・カチ34kg。赤茶の脆い岩は崩れる</dd>
+        <dt>テラス</dt><dd>岩棚。縁を掴める。落ちたらここで止まる</dd>
+      </dl>
+      <span id="loading" class="sub">岩壁を生成中…</span>
+      <button class="go" id="go" disabled>取り付く</button>
+    </div>
+  </div>
+
+  <div class="ov" id="win" hidden>
+    <div class="card">
+      <h1>登頂</h1>
+      <p class="sub">北壁 52.5m、フリーソロ完登。</p>
+      <dl class="res"><dt>タイム</dt><dd id="wtime">—</dd><dt>落下回数</dt><dd id="wfalls">—</dd><dt>自己ベスト</dt><dd id="wbest">—</dd></dl>
+      <button class="go" id="again">もう一度登る</button>
+    </div>
+  </div>
+</div>
+<script>
+
+// ===== CORE: ragdoll physics, holds, route =====
+const M_PER_PX = 0.035;            // 1px = 3.5cm
+const G = 9.8 / M_PER_PX;          // px/s^2
+const DT = 1 / 120;
+const ITER = 14;
+const WALL_TOP = -1500;            // summit y (≈52.5m)
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+const HOLD_INFO = {
+  jug:     { name:'ガバ',       base:85, foot:1.8, r:5 },
+  crimp:   { name:'カチ',       base:34, foot:1.7, r:3.5 },
+  sloper:  { name:'スローパー', base:52, foot:1.5, r:5 },
+  pocket:  { name:'ポケット',   base:42, foot:1.6, r:3 },
+  crumbly: { name:'脆い岩',     base:55, foot:1.6, r:4 },
+  ledge:   { name:'テラス',     base:95, foot:2,   r:0 },
+  summit:  { name:'頂上',       base:999,foot:2,   r:0 },
+  crack:   { name:'クラック',   base:0,  foot:1.6 },
+  edge:    { name:'エッジ',     base:0,  foot:1.9 },
+  smear:   { name:'岩肌',       base:0,  foot:2.3 },
+  moss:    { name:'苔',         base:0,  foot:1.6 },
+  snow:    { name:'雪',         base:0,  foot:2.4 },
+};
+function handDir(type, cosUp){
+  const up = Math.max(0, cosUp);
+  switch(type){
+    case 'jug': return cosUp < -0.25 ? 0.55 : 1;
+    case 'crimp': return 0.45 + 0.55*up;
+    case 'sloper': return up*up*up;
+    case 'pocket': return 0.5 + 0.5*up;
+    case 'crumbly': return 0.6 + 0.4*up;
+    case 'ledge': return 0.35 + 0.65*up;
+    case 'crack': return 0.6 + 0.4*up;
+    case 'edge': return 0.3 + 0.7*up;
+    case 'smear': case 'moss': case 'snow': return 0.45 + 0.55*up;
+    default: return 1;
+  }
+}
+function footDir(type, cosUp){
+  const up = Math.max(0, cosUp);
+  if(type==='jug' || type==='ledge') return 0.45 + 0.55*up;
+  if(type==='sloper') return up*up;
+  if(type==='smear' || type==='moss' || type==='snow') return Math.pow(up,1.2);
+  if(type==='crack') return 0.4 + 0.6*up;
+  return 0.25 + 0.75*up;
+}
+
+// ---- shared rock field (renderer draws the same features the physics reads) ----
+function h2(x,y,s){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s,982451653))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=h2(xi,yi,s),b=h2(xi+1,yi,s),c=h2(xi,yi+1,s),d=h2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,s,o){let t=0,a=0.5,f=1,n=0;for(let i=0;i<o;i++){t+=a*vn(x*f,y*f,s+i*17);n+=a;a*=0.5;f*=2;}return t/n;}
+function rockH(x,y){return 0.5*fbm(x/46,y/46,1,3)+0.32*fbm(x/12,y/12,7,2)+0.18*vn(x/3.2,y/3.2,13);}
+const _je={edge:0,id:0};
+function jointEdge(wx,wy){
+  const u=wx/40+(vn(wx/30,wy/30,21)-0.5)*0.7, v=wy/66+(vn(wx/30,wy/30,23)-0.5)*0.5;
+  const ui=Math.floor(u), vi=Math.floor(v);
+  let f1=9,f2=9,id=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const cx=ui+dx, cy=vi+dy, px=cx+h2(cx,cy,31), py=cy+h2(cx,cy,37);
+    const d=(px-u)*(px-u)+(py-v)*(py-v);
+    if(d<f1){f2=f1;f1=d;id=h2(cx,cy,41);} else if(d<f2) f2=d;
+  }
+  _je.edge=Math.sqrt(f2)-Math.sqrt(f1); _je.id=id; return _je;
+}
+const CRACK_VIS=0.03, CRACK_GRIP=0.05;
+function isSnow(wx,wy,a,gy){ return a>0.72 && gy>0.02 && vn(wx/7,wy/7,71)>0.9-(a-0.72)*1.1; }
+function isMoss(wx,wy,a){ return a<0.45 && vn(wx/10,wy/10,81)>0.77; }
+// hand limit (kg) for bare rock at a pixel
+function surfaceGrip(x,y){
+  const wx=Math.round(x), wy=Math.round(y);
+  if(wy>=-1 || wy<=WALL_TOP+1) return null;
+  const a=Math.min(1,wy/WALL_TOP);
+  const e=jointEdge(wx,wy).edge;
+  if(e<CRACK_GRIP) return {type:'crack', base:56-(e/CRACK_GRIP)*20};
+  const gy=rockH(wx,wy+1)-rockH(wx,wy-1);
+  if(isSnow(wx,wy,a,gy)) return {type:'snow', base:7};
+  const alt=1-0.2*a;
+  if(gy>0.012) return {type:'edge', base:Math.min(52,20+(gy-0.012)/0.04*32)*alt};
+  const base=19-6*a;
+  if(isMoss(wx,wy,a)) return {type:'moss', base:base*0.55};
+  return {type:'smear', base};
+}
+function surfaceGripP(x,y){ const g=surfaceGrip(x,y); if(g) g.base*=PITCHES[pitchAt(y)].hand; return g; }
+
+// ---- pitches: the route changes character at each ledge ----
+const LEDGE_Y=[-340,-690,-1040];
+const PITCHES=[
+  {name:'取り付き',          sub:'ひび割れが多くて掴みやすい。まずは体の使い方に慣れる', hand:1.0,  foot:1.0,  pump:1.0},
+  {name:'スラブ',            sub:'つるつるの一枚岩。手は効かない、足に立て',          hand:0.62, foot:1.35, pump:0.8},
+  {name:'前傾壁',            sub:'壁が覆いかぶさる。足が抜けやすく腕がすぐ張る',      hand:1.1,  foot:0.6,  pump:1.9},
+  {name:'雪のヘッドウォール', sub:'雪と突風。風の音がしたら三点で耐えろ',              hand:1.2,  foot:1.0,  pump:1.2, wind:true},
+];
+function pitchAt(y){ return y>LEDGE_Y[0]?0 : y>LEDGE_Y[1]?1 : y>LEDGE_Y[2]?2 : 3; }
+
+const J = {HEAD:0,NECK:1,LS:2,RS:3,LHIP:4,RHIP:5,LE:6,RE:7,LHA:8,RHA:9,LK:10,RK:11,LF:12,RF:13};
+const LIMBS = [
+  {end:J.LHA, mid:J.LE, root:J.LS,   reach:20, hand:true,  name:'左手'},
+  {end:J.RHA, mid:J.RE, root:J.RS,   reach:20, hand:true,  name:'右手'},
+  {end:J.LF,  mid:J.LK, root:J.LHIP, reach:24, hand:false, name:'左足'},
+  {end:J.RF,  mid:J.RK, root:J.RHIP, reach:24, hand:false, name:'右足'},
+];
+const TORSO = [J.LS, J.RS, J.LHIP, J.RHIP];
+// Joint limits in a front (from-behind) view. Angle of child segment vs reference, sign makes "outward" positive.
+const DEG=Math.PI/180;
+const JOINTS=[
+  {ref:'down', B:J.LHIP, C:J.LK, s: 1, min:-20*DEG, max:125*DEG},   // hip: can't cross under body
+  {ref:'down', B:J.RHIP, C:J.RK, s:-1, min:-20*DEG, max:125*DEG},
+  {ref:'seg', A:J.LHIP, B:J.LK, C:J.LF, s: 1, min:-150*DEG, max:5*DEG}, // knee folds one way
+  {ref:'seg', A:J.RHIP, B:J.RK, C:J.RF, s:-1, min:-150*DEG, max:5*DEG},
+  {ref:'up', B:J.LS, C:J.LE, s:-1, min:-60*DEG, max:200*DEG},       // shoulder: no arm sweeping down across chest
+  {ref:'up', B:J.RS, C:J.RE, s: 1, min:-60*DEG, max:200*DEG},
+  {ref:'seg', A:J.LS, B:J.LE, C:J.LHA, s: 1, min:-12*DEG, max:150*DEG}, // elbow
+  {ref:'seg', A:J.RS, B:J.RE, C:J.RHA, s:-1, min:-12*DEG, max:150*DEG},
+];
+function wrapA(a){ while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; }
+function rotAbout(p,o,a){ const c=Math.cos(a), s=Math.sin(a), dx=p.x-o.x, dy=p.y-o.y; return [o.x+dx*c-dy*s, o.y+dx*s+dy*c]; }
+function rotP(p,o,a,kv){
+  const c=Math.cos(a), sn=Math.sin(a);
+  let dx=p.x-o.x, dy=p.y-o.y; p.x=o.x+dx*c-dy*sn; p.y=o.y+dx*sn+dy*c;
+  // carry the previous position along too (partly), so the stop is soft and doesn't inject speed
+  const a2=a*kv, c2=Math.cos(a2), s2=Math.sin(a2);
+  dx=p.px-o.x; dy=p.py-o.y; p.px=o.x+dx*c2-dy*s2; p.py=o.y+dx*s2+dy*c2;
+}
+function solveJoints(P,k){
+  const smx=(P[J.LS].x+P[J.RS].x)/2, smy=(P[J.LS].y+P[J.RS].y)/2;
+  const hmx=(P[J.LHIP].x+P[J.RHIP].x)/2, hmy=(P[J.LHIP].y+P[J.RHIP].y)/2;
+  const down=Math.atan2(hmy-smy,hmx-smx), up=wrapA(down+Math.PI);
+  for(const jt of JOINTS){
+    const B=P[jt.B], C=P[jt.C];
+    const ref = jt.ref==='down'?down : jt.ref==='up'?up : Math.atan2(B.y-P[jt.A].y, B.x-P[jt.A].x);
+    let ph=jt.s*wrapA(Math.atan2(C.y-B.y,C.x-B.x)-ref);
+    while(ph<jt.min) ph+=2*Math.PI; while(ph>=jt.min+2*Math.PI) ph-=2*Math.PI;
+    if(ph<=jt.max) continue;
+    const dMax=ph-jt.max, dMin=jt.min+2*Math.PI-ph;
+    let d=(dMax<dMin?-dMax:dMin)*jt.s*k;
+    d=Math.max(-0.06,Math.min(0.06,d));
+    // rotate the free end about the joint; if the end is gripped, swing the joint about the grip instead
+    const cFixed=!C.im || C.ground;
+    if(!cFixed){ const [nx,ny]=rotAbout(C,B,d); C.x=nx; C.y=ny; }
+    else if(jt.A!=null && !B.ground){ const [nx,ny]=rotAbout(B,C,d); B.x=nx; B.y=ny; }
+  }
+}
+
+function makeParticles(x0, y0){
+  // x,y,mass,radius
+  const d = [
+    [0,-49,5,4.5],[0,-43,3,2],
+    [-6,-40,9,2.5],[6,-40,9,2.5],
+    [-4,-25,9,2.5],[4,-25,9,2.5],
+    [-11,-48,2,1.5],[11,-48,2,1.5],
+    [-12,-57.5,1.5,1.5],[12,-57.5,1.5,1.5],
+    [-6,-12.5,4,2],[6,-12.5,4,2],
+    [-6,-1.5,2.5,1.5],[6,-1.5,2.5,1.5],
+  ];
+  return d.map(([x,y,m,r])=>({x:x0+x,y:y0+y,px:x0+x,py:y0+y,m,im:1/m,r,ax:0,ay:0,pin:false,ground:false}));
+}
+function makeConstraints(P){
+  const C=[];
+  const dist=(a,b)=>Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y);
+  const eq=(a,b,l,s=1)=>C.push({a,b,l:l??dist(a,b),t:0,s});
+  const mn=(a,b,l)=>C.push({a,b,l,t:1,s:1});
+  eq(J.LS,J.RS); eq(J.LHIP,J.RHIP); eq(J.LS,J.LHIP); eq(J.RS,J.RHIP); eq(J.LS,J.RHIP); eq(J.RS,J.LHIP);
+  eq(J.NECK,J.LS); eq(J.NECK,J.RS); eq(J.HEAD,J.NECK); eq(J.HEAD,J.LS); eq(J.HEAD,J.RS);
+  eq(J.LS,J.LE,10); eq(J.LE,J.LHA,10); eq(J.RS,J.RE,10); eq(J.RE,J.RHA,10);
+  eq(J.LHIP,J.LK,12); eq(J.LK,J.LF,12); eq(J.RHIP,J.RK,12); eq(J.RK,J.RF,12);
+  mn(J.LS,J.LHA,7); mn(J.RS,J.RHA,7); mn(J.LHIP,J.LF,9); mn(J.RHIP,J.RF,9);
+  // limbs pass in front of / behind each other in this back view, so no limb-vs-limb or hand-vs-head collisions
+  return C;
+}
+
+class World {
+  constructor(seed){ this.seed = seed; this.generate(); this.reset(); }
+
+  generate(){
+    const rng = mulberry32(this.seed);
+    this.holds = [];
+    const grid = new Map(), CS = 8;
+    const key=(gx,gy)=>gx*100003+gy;
+    const pathX = y => 38*Math.sin(y*0.0055+1.3) + 18*Math.sin(y*0.019);
+    this.pathX = pathX;
+    this.ledges = LEDGE_Y.map(ly=>{
+      const cx = pathX(ly) + (rng()-0.5)*20, w = 36 + rng()*20;
+      return {type:'ledge', y:ly, x1:cx-w/2, x2:cx+w/2, isLedge:true};
+    });
+    this.ledges.push({type:'summit', y:WALL_TOP, x1:-400, x2:400, isLedge:true});
+    const add=(x,y,type,md)=>{
+      if(y > -8 || y < WALL_TOP+6 || x < -340 || x > 340) return null;
+      for(const L of this.ledges){ if(x>L.x1-5 && x<L.x2+5 && y>L.y-8 && y<L.y+12) return null; }
+      const gx=Math.floor(x/CS), gy=Math.floor(y/CS);
+      for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+        const arr=grid.get(key(gx+i,gy+j)); if(!arr) continue;
+        for(const h of arr) if(Math.hypot(h.x-x,h.y-y)<md) return null;
+      }
+      const h={x,y,type,r:HOLD_INFO[type].r,seed:(rng()*1e9)|0,broken:false,dmg:0,chalk:0};
+      this.holds.push(h);
+      const k=key(gx,gy); if(!grid.has(k)) grid.set(k,[]); grid.get(k).push(h);
+      return h;
+    };
+    const pick=(w)=>{let s=0;for(const k in w)s+=w[k];let r=rng()*s;for(const k in w){r-=w[k];if(r<=0)return k;}return 'jug';};
+    const pathType=a=>pick({jug:0.55-0.42*a,crimp:0.2+0.18*a,sloper:0.1+0.14*a,pocket:0.1+0.04*a,crumbly:a<0.1?0:0.05+0.12*a});
+    const footType=a=>pick({jug:0.5-0.3*a,crimp:0.3,sloper:0.1+0.1*a,pocket:0.1,crumbly:a<0.1?0:0.06});
+    const scatterType=a=>pick({jug:0.03+0.12*(1-a),crimp:0.38,sloper:0.25,pocket:0.12,crumbly:0.1+0.08*a});
+
+    this.startHolds=[add(-11,-57,'jug',0), add(11,-57,'jug',0)];
+    let y=-57, side=1, n=0;
+    while(y > WALL_TOP+14){
+      const a = Math.min(1, y/WALL_TOP);
+      y -= 14 + rng()*(8+14*a);
+      side = -side; n++;
+      const cx = pathX(y);
+      add(cx + side*(4+rng()*(8+6*a)), y, n<5?'jug':pathType(a), 6);
+      if(rng() < 0.35-0.15*a) add(cx - side*(3+rng()*10), y+8+rng()*8, n<8?'jug':footType(a), 6);
+    }
+    for(let i=0;i<110;i++){
+      const yy = -12 + rng()*(WALL_TOP+20), a=yy/WALL_TOP;
+      add(pathX(yy) + (rng()-0.5)*2*(25+rng()*60), yy, scatterType(a), 9);
+    }
+    for(let i=0;i<120;i++){
+      const yy = -12 + rng()*(WALL_TOP+20), a=yy/WALL_TOP;
+      add((rng()-0.5)*680, yy, scatterType(a), 12);
+    }
+    this.holds.sort((p,q)=>p.y-q.y);
+  }
+
+  nearFloor(p){
+    if(p.y+p.r>-2.5) return true;
+    for(const L of this.ledges) if(p.x>L.x1 && p.x<L.x2 && p.y+p.r>L.y-2.5 && p.y+p.r<L.y+3) return true;
+    return false;
+  }
+  holdsInRange(y1, y2){ // y1<y2
+    const H=this.holds; let lo=0, hi=H.length;
+    while(lo<hi){const m=(lo+hi)>>1; if(H[m].y<y1) lo=m+1; else hi=m;}
+    const out=[]; for(let i=lo;i<H.length && H[i].y<=y2;i++) out.push(H[i]);
+    return out;
+  }
+
+  reset(){
+    for(const h of this.holds){h.broken=false;h.dmg=0;h.chalk=0;}
+    this.pts = makeParticles(0,0);
+    this.cons = makeConstraints(this.pts);
+    this.contacts = LIMBS.map(()=>({pinned:false,x:0,y:0,hold:null,grip:null,ax:0,ay:0,fx:0,fy:-0.01,load:0,limit:1,ratio:0,over:0,pump:0}));
+    this.pinOwner = new Array(this.pts.length).fill(-1);
+    this.drives = {};
+    this.time=0; this.started=false; this.falls=0; this.maxAlt=0; this.alt=0; this.won=false;
+    this.events=[]; this.acc=0; this.falling=false; this.fallTop=0; this.fallCounted=false;
+    this.grounded=true; this.noHand=0; this._cm=null; this._cv=null; this._ca=[0,0]; this.getup=null; this.lieT=0; this.windF=0; this.wind='calm'; this.windT=4; this.windDir=1; this.resting=false; this.pitchReached=0;
+    for(const k of [0,1]){ const h=this.startHolds[k]; this.pin(k,{type:h.type,base:HOLD_INFO[h.type].base,hold:h},h.x,h.y); }
+  }
+
+  checkGetup(dt){
+    const P=this.pts, C=this.contacts;
+    if(C.some(c=>c.pinned) || !this.grounded || this.won){ this.lieT=0; return; }
+    let vmax=0; for(const p of P) vmax=Math.max(vmax,Math.hypot(p.x-p.px,p.y-p.py)/DT);
+    const smy=(P[J.LS].y+P[J.RS].y)/2, smx=(P[J.LS].x+P[J.RS].x)/2;
+    const hmy=(P[J.LHIP].y+P[J.RHIP].y)/2, hmx=(P[J.LHIP].x+P[J.RHIP].x)/2;
+    const tilt=Math.abs(Math.atan2(hmx-smx, hmy-smy));
+    const footLow=Math.max(P[J.LF].y,P[J.RF].y) > hmy+10;
+    const fallen = tilt>0.6 || P[J.HEAD].y > smy-1 || !footLow;
+    // which surface is carrying the body?
+    let cmx=0, M=0; for(const p of P){ cmx+=p.x*p.m; M+=p.m; } cmx/=M;
+    const support=new Map();
+    for(const p of P){
+      if(!p.ground) continue;
+      let key=null;
+      for(const L of this.ledges){ if(p.x>L.x1-1 && p.x<L.x2+1 && Math.abs(p.y+p.r-L.y)<2.5){ key=L; break; } }
+      if(!key && Math.abs(p.y+p.r)<2.5) key='ground';
+      if(key) support.set(key,(support.get(key)||0)+p.m);
+    }
+    let floorObj='ground', bm=-1; for(const [k,m] of support) if(m>bm){ bm=m; floorObj=k; }
+    const onLedge = floorObj!=='ground';
+    // terraces catch you: any landing that lies down or leans over the edge there scrambles back up right away
+    const offEdge = onLedge && (cmx<floorObj.x1+2 || cmx>floorObj.x2-2);
+    if(!fallen && !offEdge){ this.lieT=0; return; }
+    this.lieT+=dt;
+    if(this.lieT<(onLedge?0.12:(vmax>200?1.4:0.6))) return;
+    let floor=0, bx=cmx;
+    if(floorObj!=='ground'){ const L=floorObj; floor=L.y;
+      bx = (L.x2-L.x1>20) ? Math.max(L.x1+10,Math.min(L.x2-10,cmx)) : (L.x1+L.x2)/2; }
+    const to=makeParticles(bx, floor).map(p=>[p.x,p.y]);
+    this.getup={t:0,dur:0.7,from:P.map(p=>[p.x,p.y]),to}; this.standT=0.3;
+    this.drives={}; this.lieT=0;
+    this.events.push({t:'getup'});
+  }
+  pin(i, grip, x, y){
+    const c=this.contacts[i], p=this.pts[LIMBS[i].end];
+    const hold=grip.hold||null;
+    c.pinned=true; c.grip=grip; c.hold=hold; c.x=x; c.y=y; c.over=0;
+    p.pin=true; p.im=0; p.x=p.px=x; p.y=p.py=y;
+    this.pinOwner[LIMBS[i].end]=i;
+    if(hold && !hold.isLedge) hold.chalk = 1;
+  }
+  release(i){
+    const c=this.contacts[i], p=this.pts[LIMBS[i].end];
+    c.pinned=false; c.hold=null; c.grip=null; c.over=0; c.load=0; c.ratio=0;
+    p.pin=false; p.im=1/p.m; p.px=p.x; p.py=p.y;
+    this.pinOwner[LIMBS[i].end]=-1;
+  }
+  findHold(i){
+    const L=LIMBS[i], p=this.pts[L.end];
+    const fm=PITCHES[pitchAt(p.y)].foot;
+    const eff=g=>g.base*(L.hand?1:HOLD_INFO[g.type].foot*fm);
+    let best=null, bs=-1;
+    for(const h of this.holdsInRange(p.y-10,p.y+10)){
+      if(h.broken) continue;
+      const d=Math.hypot(h.x-p.x,h.y-p.y)-h.r;
+      if(d<3.2){
+        const g={type:h.type,base:HOLD_INFO[h.type].base,hold:h}, sc=eff(g)-Math.max(0,d);
+        if(sc>bs){
+          bs=sc;
+          const dx=p.x-h.x, dy=p.y-h.y, dl=Math.hypot(dx,dy), lim=h.r*0.5;
+          best={grip:g,x:dl>lim?h.x+dx/dl*lim:p.x,y:dl>lim?h.y+dy/dl*lim:p.y};
+        }
+      }
+    }
+    for(const Ld of this.ledges){
+      if(p.x>Ld.x1-1 && p.x<Ld.x2+1 && Math.abs(p.y-Ld.y)<4.5){
+        const g={type:Ld.type,base:HOLD_INFO[Ld.type].base,hold:Ld}, sc=eff(g);
+        if(L.hand && sc>bs){ bs=sc; best={grip:g,x:Math.max(Ld.x1+1,Math.min(Ld.x2-1,p.x)),y:Ld.y}; }
+      }
+    }
+    // bare rock: feel around within ~3px for the best spot
+    const px=Math.round(p.x), py=Math.round(p.y);
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+      const d2=dx*dx+dy*dy; if(d2>10) continue;
+      const g=surfaceGripP(px+dx,py+dy); if(!g) continue;
+      const sc=eff(g)-Math.sqrt(d2)*0.6;
+      if(sc>bs){ bs=sc; best={grip:g,x:px+dx,y:py+dy}; }
+    }
+    if(best) best.grip.fm=fm;
+    return best;
+  }
+  tryGrip(i){
+    if(this.contacts[i].pinned) return true;
+    const f=this.findHold(i);
+    if(!f) return false;
+    // grab where the hand/foot actually is (no teleport = no impulse); quality comes from the best spot felt nearby
+    const p=this.pts[LIMBS[i].end];
+    this.pin(i,f.grip,p.x,p.y);
+    this.events.push({t:'grip',i,x:p.x,y:p.y,type:f.grip.type});
+    return true;
+  }
+
+  step(dtFrame){
+    this.acc += Math.min(dtFrame, 0.05);
+    let n=0;
+    while(this.acc >= DT && n<8){ this.substep(); this.acc -= DT; n++; }
+    if(n>=8) this.acc=0;
+  }
+
+  substep(){
+    const P=this.pts, dt=DT, dt2=dt*dt, C=this.contacts;
+    if(this.started && !this.won) this.time += dt;
+    if(this.getup){
+      const g=this.getup; g.t+=dt; const u=Math.min(1,g.t/g.dur), e=u*u*(3-2*u);
+      for(let k=0;k<P.length;k++){ const p=P[k]; p.x=g.from[k][0]+(g.to[k][0]-g.from[k][0])*e; p.y=g.from[k][1]+(g.to[k][1]-g.from[k][1])*e; p.px=p.x; p.py=p.y; }
+      if(u>=1){ this.getup=null; this._cm=null; this._cv=null; this._ca=[0,0]; this.grounded=true; this.falling=false; }
+      return;
+    }
+    this.checkGetup(dt);
+    if(this.getup) return;
+    const anyPin = C.some(c=>c.pinned);
+    const anyHand = C[0].pinned || C[1].pinned;
+    let Dx=0, Dy=0;
+    for(const p of P){p.ax=0;p.ay=0;}
+
+    // --- limb drives (muscles) ---
+    for(let i=0;i<4;i++){
+      const d=this.drives[i]; if(!d || C[i].pinned) continue;
+      const L=LIMBS[i], p=P[L.end], r=P[L.root];
+      let tx=d.tx, ty=d.ty;
+      const ex=tx-r.x, ey=ty-r.y, dl=Math.hypot(ex,ey), mr=L.reach*0.96;
+      if(dl>mr){tx=r.x+ex/dl*mr; ty=r.y+ey/dl*mr;}
+      const vx=(p.x-p.px-(r.x-r.px))/dt, vy=(p.y-p.py-(r.y-r.py))/dt;
+      let ax=900*(tx-p.x)-60*vx, ay=900*(ty-p.y)-60*vy-G;
+      const amax=(L.hand?10:8)*G, al=Math.hypot(ax,ay);
+      if(al>amax){ax*=amax/al; ay*=amax/al;}
+      p.ax+=ax; p.ay+=ay;
+      // two-bone IK: steer the elbow/knee to where it belongs for this reach (bent outward), so it never jams backwards
+      const m=P[L.mid], seg=L.reach/2;
+      let ux=tx-r.x, uy=ty-r.y; const dd=Math.max(1,Math.min(2*seg-0.05,Math.hypot(ux,uy)));
+      const ul=Math.hypot(ux,uy)||1; ux/=ul; uy/=ul;
+      const hh=Math.sqrt(Math.max(0,seg*seg-dd*dd/4));
+      // bend side = the joint's natural flex direction (left arm / right leg one way, right arm / left leg the other)
+      const flip=(i===0||i===3)?1:-1;
+      const nx=-uy*flip*-1, ny=ux*flip*-1;
+      const mx=r.x+ux*dd/2+nx*hh, my=r.y+uy*dd/2+ny*hh;
+      const mvx=(m.x-m.px-(r.x-r.px))/dt, mvy=(m.y-m.py-(r.y-r.py))/dt;
+      let bx=500*(mx-m.x)-40*mvx, by=500*(my-m.y)-40*mvy-G;
+      const bl=Math.hypot(bx,by), bmax=6*G; if(bl>bmax){bx*=bmax/bl; by*=bmax/bl;}
+      m.ax+=bx; m.ay+=by;
+    }
+    // --- automatic posture: body settles between the grips; reaching past arm length pulls the body along ---
+    let td=null;
+    // upright & standing? (lying in a heap must NOT run muscles, or it fights the ground and shakes)
+    const _smx=(P[J.LS].x+P[J.RS].x)/2, _smy=(P[J.LS].y+P[J.RS].y)/2, _hmx=(P[J.LHIP].x+P[J.RHIP].x)/2, _hmy=(P[J.LHIP].y+P[J.RHIP].y)/2;
+    const _tilt=Math.abs(Math.atan2(_hmx-_smx,_hmy-_smy));
+    const feetDown=this.grounded && _tilt<0.7 && (this.nearFloor(P[J.LF])||this.nearFloor(P[J.RF]));
+    if(feetDown) this.standT=0.3; else this.standT=Math.max(0,(this.standT||0)-dt);
+    const standing=_tilt<0.7 && this.standT>0;   // brief hops don't switch the legs off
+    const supported = anyHand || standing;
+    if(supported){
+      let cx=0,cy=0,vx=0,vy=0;
+      for(const k of TORSO){const p=P[k];cx+=p.x;cy+=p.y;vx+=p.x-p.px;vy+=p.y-p.py;}
+      cx/=4;cy/=4;vx/=4*dt;vy/=4*dt;
+      let hx=0,hy=0,nh=0,fx=0,fy=0,nf=0,ax0=0,nx0=0;
+      for(let i=0;i<4;i++){
+        const c=C[i], L=LIMBS[i], e=P[L.end];
+        const on=c.pinned || (!L.hand && !this.drives[i] && this.nearFloor(e));
+        if(!on) continue;
+        const ex=c.pinned?c.x:e.x, ey=c.pinned?c.y:e.y;
+        if(L.hand){hx+=ex;hy+=ey;nh++;} else {fx+=ex;fy+=ey;nf++;}
+        ax0+=ex; nx0++;
+      }
+      if(nx0){
+        let tx=ax0/nx0, ty;
+        if(nh&&nf) ty=((hy/nh+15)+(fy/nf-29))/2;
+        else if(nh) ty=hy/nh+22;
+        else ty=fy/nf-28;
+        // reach: a limb dragged past its length drags the body toward it
+        let bx=0,by=0;
+        for(let i=0;i<4;i++){
+          const d=this.drives[i]; if(!d || C[i].pinned) continue;
+          const L=LIMBS[i], r=P[L.root];
+          const ex=d.tx-r.x, ey=d.ty-r.y, dl=Math.hypot(ex,ey), over=dl-L.reach*0.85;
+          if(over>0){bx+=ex/dl*over; by+=ey/dl*over;}
+        }
+        const bl=Math.hypot(bx,by); if(bl>18){bx*=18/bl;by*=18/bl;}
+        tx+=bx; ty+=by;
+        // keep the target reachable from every planted grip so muscles don't fight bones
+        for(let pass=0;pass<4;pass++){
+          for(let i=0;i<4;i++){
+            const c=C[i]; if(!c.pinned) continue;
+            const L=LIMBS[i], r=P[L.root];
+            const ox=r.x-cx, oy=r.y-cy;
+            const rx=tx+ox-c.x, ry=ty+oy-c.y, rl=Math.hypot(rx,ry), mr=L.reach*0.97;
+            if(rl>mr){ tx-=rx/rl*(rl-mr); ty-=ry/rl*(rl-mr); }
+          }
+        }
+        td={tx,ty};
+        let ax=55*(tx-cx)-15*vx, ay=55*(ty-cy)-15*vy-G;
+        // never shove the body away from a grip along an already-straight limb (that would just fight the bones)
+        for(let i=0;i<4;i++){
+          const c=C[i]; if(!c.pinned) continue;
+          const L=LIMBS[i], r=P[L.root], dx=c.x-r.x, dy=c.y-r.y, dl=Math.hypot(dx,dy)||1;
+          const st=(dl/L.reach-0.88)/0.08; if(st<=0) continue;
+          const ux=dx/dl, uy=dy/dl, dp=ax*ux+ay*uy;
+          if(dp<0){ const k2=Math.min(1,st); ax-=ux*dp*k2; ay-=uy*dp*k2; }
+        }
+        const pumpAvg=(C[0].pump+C[1].pump)/2;
+        const amax=(1.25-0.4*pumpAvg)*64*G/36, al=Math.hypot(ax,ay);
+        if(al>amax){ax*=amax/al; ay*=amax/al;}
+        for(const k of TORSO){P[k].ax+=ax;P[k].ay+=ay;}
+      }
+    }
+    this.postureTarget=td;
+
+    // --- core: torso tends upright (force couple shoulders vs hips) — only with something to push against ---
+    if(anyPin || standing){
+      const smx=(P[J.LS].x+P[J.RS].x)/2, smy=(P[J.LS].y+P[J.RS].y)/2;
+      const hmx=(P[J.LHIP].x+P[J.RHIP].x)/2, hmy=(P[J.LHIP].y+P[J.RHIP].y)/2;
+      const tilt=Math.atan2(hmx-smx, hmy-smy);
+      const om=((P[J.LHIP].x-P[J.LHIP].px+P[J.RHIP].x-P[J.RHIP].px)-(P[J.LS].x-P[J.LS].px+P[J.RS].x-P[J.RS].px))/(2*dt*15);
+      const a=Math.max(-1.6*G,Math.min(1.6*G,3.2*G*tilt+0.9*G*om*0.1));
+      P[J.LS].ax+=a; P[J.RS].ax+=a; P[J.LHIP].ax-=a; P[J.RHIP].ax-=a;
+      // hip rotation also wants hips level
+      const roll=Math.atan2(P[J.RHIP].y-P[J.LHIP].y, P[J.RHIP].x-P[J.LHIP].x);
+      const b=Math.max(-G,Math.min(G,2*G*roll));
+      P[J.LHIP].ay+=b; P[J.RHIP].ay-=b; P[J.LS].ay+=b; P[J.RS].ay-=b;
+    }
+    // --- elbows & knees prefer to bend outward (gentle nudge) ---
+    if(supported){
+      let tcx=0,tcy=0; for(const k of TORSO){tcx+=P[k].x;tcy+=P[k].y;} tcx/=4;tcy/=4;
+      for(const L of LIMBS){
+        const r=P[L.root], m=P[L.mid], e=P[L.end];
+        const lx=e.x-r.x, ly=e.y-r.y, ll=Math.hypot(lx,ly); if(ll<1) continue;
+        let nx=-ly/ll, ny=lx/ll;
+        if(nx*(r.x-tcx)+ny*(r.y-tcy)<0){nx=-nx;ny=-ny;}
+        const off=(m.x-r.x)*nx+(m.y-r.y)*ny;
+        if(off<1.5){ const a=Math.min(1.5-off,3)*0.35*G; m.ax+=nx*a; m.ay+=ny*a; }
+      }
+    }
+    const legF=[0,0,0,0];
+
+    // --- wind on the headwall: warning, then a gust ---
+    this.windF=0;
+    const hipY0=(P[J.LHIP].y+P[J.RHIP].y)/2;
+    if(PITCHES[pitchAt(hipY0)].wind && !this.won){
+      this.windT-=dt;
+      if(this.windT<=0){
+        if(this.wind==='calm'){ this.wind='warn'; this.windT=1.5; this.windDir=Math.random()<0.5?-1:1; this.events.push({t:'windWarn',dir:this.windDir}); }
+        else if(this.wind==='warn'){ this.wind='gust'; this.windT=1.8; this.events.push({t:'gust',dir:this.windDir}); }
+        else { this.wind='calm'; this.windT=5+Math.random()*4; }
+      }
+      if(this.wind==='gust'){
+        const ph=1-this.windT/1.8, env=Math.sin(Math.min(1,ph)*Math.PI);
+        this.windF=this.windDir*0.38*G*env;
+        for(const p of P) if(!p.pin) p.ax+=this.windF;
+      }
+    } else { this.wind='calm'; this.windT=4; }
+    // resting on a ledge: both feet on rock shelf
+    this.resting = this.grounded && hipY0 < -40 && this.nearFloor(P[J.LF]) && this.nearFloor(P[J.RF]);
+    const pi=pitchAt(hipY0);
+    if(pi>this.pitchReached && !this.won){ this.pitchReached=pi; this.events.push({t:'pitch',i:pi}); }
+
+    // --- integrate ---
+    for(let k=0;k<P.length;k++){
+      const p=P[k];
+      if(p.pin){const c=C[this.pinOwner[k]]; p.x=p.px=c.x; p.y=p.py=c.y; continue;}
+      const dm=0.997; let vx=(p.x-p.px)*dm, vy=(p.y-p.py)*dm;
+      const vl=Math.hypot(vx,vy), vcap=1100*dt; if(vl>vcap){ vx*=vcap/vl; vy*=vcap/vl; }   // no launches
+      p.px=p.x; p.py=p.y;
+      p.x+=vx+p.ax*dt2; p.y+=vy+(G+p.ay)*dt2;
+      Dx+=p.m*p.ax*dt2; Dy+=p.m*p.ay*dt2;
+      p.ground=false;
+    }
+
+    // --- solve ---
+    for(const c of C){c.ax=0;c.ay=0;}
+    for(const li of [2,3]) if(legF[li]>0){
+      const u=this['_lu'+li], h=P[LIMBS[li].root];
+      // remove from muscle sum, credit directly to this foothold
+      Dx-=u[0]*legF[li]*dt2; Dy-=u[1]*legF[li]*dt2;
+      C[li].ax+=u[0]*legF[li]*dt2; C[li].ay+=u[1]*legF[li]*dt2;
+    }
+    let gAx=0,gAy=0;
+    const cons=this.cons, own=this.pinOwner;
+    const allCons=cons;
+    for(let it=0;it<ITER;it++){
+      for(let k=0;k<allCons.length;k++){
+        const q=allCons[k], a=P[q.a], b=P[q.b];
+        const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1e-6;
+        if(q.t===1 && d>=q.l) continue;
+        const w=a.im+b.im; if(w===0) continue;
+        const f=(d-q.l)/(d*w)*q.s, cx=dx*f, cy=dy*f;
+        if(a.im){a.x+=cx*a.im;a.y+=cy*a.im;} else {const o=C[own[q.a]]; o.ax-=cx; o.ay-=cy;}
+        if(b.im){b.x-=cx*b.im;b.y-=cy*b.im;} else {const o=C[own[q.b]]; o.ax+=cx; o.ay+=cy;}
+      }
+      solveJoints(P,0.35);
+      // ground & ledges
+      for(const p of P){
+        if(p.pin) continue;
+        let floor=0;
+        for(const Ld of this.ledges){
+          if(p.x>Ld.x1 && p.x<Ld.x2 && p.py+p.r<=Ld.y+0.8 && p.y+p.r>Ld.y){floor=Ld.y;break;}
+        }
+        if(p.y+p.r>floor){const corr=floor-p.r-p.y; p.y+=corr; gAy+=p.m*corr; p.ground=true;}
+      }
+    }
+    this.grounded=false;
+    for(const p of P){ if(p.ground){ p.px=p.x-(p.x-p.px)*0.12; this.grounded=true; } }
+
+    // --- loads at grips ---
+    // --- grip loads: total support = body mass x (CoM accel - g), shared among supports by leverage ---
+    let M=0,cmx=0,cmy=0; for(const p of P){M+=p.m;cmx+=p.m*p.x;cmy+=p.m*p.y;} cmx/=M; cmy/=M;
+    if(this._cm){
+      const vx=(cmx-this._cm[0])/dt, vy=(cmy-this._cm[1])/dt;
+      if(this._cv){ const ax=(vx-this._cv[0])/dt, ay=(vy-this._cv[1])/dt; const kk=Math.min(1,dt/0.08);
+        this._ca[0]+=(ax-this._ca[0])*kk; this._ca[1]+=(ay-this._ca[1])*kk; }
+      this._cv=[vx,vy];
+    }
+    this._cm=[cmx,cmy]; if(!this._ca) this._ca=[0,0];
+    let cax=this._ca[0], cay=this._ca[1]; const cal=Math.hypot(cax,cay); if(cal>5*G){cax*=5*G/cal;cay*=5*G/cal;}
+    const Ftx=M*cax*0.6-this.windF*M, Fty=M*(cay*0.6-G);                // force the world must apply on the body
+    const Ftl=Math.hypot(Ftx,Fty)||1e-6;
+    const wts=[0,0,0,0]; let wsum=0, np=0;
+    for(let i=0;i<4;i++){ const c=C[i]; if(!c.pinned) continue; np++;
+      const L=LIMBS[i], r=P[L.root];
+      let w = L.hand ? (c.y<r.y?1:0.45) : (c.y>r.y?1.6:0.45);
+      const dx=Math.abs(c.x-cmx); w*=1/(1+(dx/22)*(dx/22));       // grips under/over the CoM carry more
+      wts[i]=w; wsum+=w; }
+    for(const li of [2,3]){ const f=P[LIMBS[li].end]; if(!C[li].pinned && this.nearFloor(f)) wsum+=1.6; }
+    { let gm=0; for(let q=0;q<P.length;q++){ if(q===J.LF||q===J.RF) continue; if(P[q].ground) gm+=P[q].m; } wsum+=8*gm/M; }
+    const k=Math.min(1,dt/0.05);
+    for(let i=0;i<4;i++){
+      const c=C[i], L=LIMBS[i];
+      if(!c.pinned){
+        c.load*=0.9; c.ratio=0;
+        if(L.hand) c.pump=Math.max(0,c.pump-dt*0.12);
+        continue;
+      }
+      const sh = wsum>0 ? wts[i]/wsum : 1/np;
+      // direction: mostly along the limb (arm pulls toward shoulder, leg pushes toward hip)
+      const r=P[L.root], sg=L.hand?-1:1; let lx=(r.x-c.x)*sg, ly=(r.y-c.y)*sg; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll;
+      let ux=0.35*Ftx/Ftl+0.65*lx, uy=0.35*Fty/Ftl+0.65*ly; const ul=Math.hypot(ux,uy)||1; ux/=ul; uy/=ul;
+      const mag=sh*Ftl/Math.max(0.4,(ux*Ftx+uy*Fty)/Ftl);
+      const fx=ux*mag, fy=uy*mag;
+      c.fx+=(fx-c.fx)*k; c.fy+=(fy-c.fy)*k;
+      const fl=Math.hypot(c.fx,c.fy);
+      c.load=fl/G;
+      const type=c.grip.type, info=HOLD_INFO[type], gb=c.grip.base, cosUp=fl>1e-6?-c.fy/fl:1;
+      let lim = L.hand ? gb*handDir(type,cosUp)*(1-0.5*c.pump) : gb*info.foot*(c.grip.fm||1)*footDir(type,cosUp);
+      c.limit=Math.max(2,lim);
+      c.ratio=c.load/c.limit;
+      if(L.hand){
+        if(this.resting) c.pump=Math.max(0,c.pump-dt*0.25);
+        else if(c.load>18) c.pump=Math.min(1,c.pump+(c.load-18)/46*dt*0.09*PITCHES[pitchAt(c.y)].pump);
+        else c.pump=Math.max(0,c.pump-dt*0.06);
+      }
+      if(this.won) continue;
+      if(type==='crumbly' && c.hold && c.load>8){
+        c.hold.dmg+=c.load*dt;
+        if(c.hold.dmg>60){
+          const h=c.hold; h.broken=true;
+          for(let j=0;j<4;j++) if(C[j].pinned && C[j].hold===h){ this.release(j); }
+          this.events.push({t:'crumble',x:h.x,y:h.y,i});
+          continue;
+        }
+      }
+      if(c.ratio>1){
+        c.over+=dt;
+        if(c.over>0.18){
+          this.events.push({t:'slip',i,x:c.x,y:c.y,type,load:c.load,limit:c.limit});
+          this.release(i);
+        }
+      } else c.over=Math.max(0,c.over-dt*2);
+    }
+
+    // --- balance: feet alone can't keep you on a vertical wall ---
+    const handNow = C[0].pinned||C[1].pinned, feetNow=C[2].pinned||C[3].pinned;
+    if(!handNow && feetNow && !this.grounded && !this.won){
+      this.noHand+=dt;
+      if(this.noHand>0.7){ this.release(2); this.release(3); this.events.push({t:'balance'}); this.noHand=0; }
+    } else this.noHand=0;
+
+    // --- falls, altitude, summit ---
+    const hipY=(P[J.LHIP].y+P[J.RHIP].y)/2;
+    this.alt=Math.max(0,-(hipY+25)*M_PER_PX);
+    if(this.alt>this.maxAlt) this.maxAlt=this.alt;
+    const pinNow=C.some(c=>c.pinned);
+    if(!pinNow && !this.grounded){
+      if(!this.falling){this.falling=true;this.fallTop=hipY;this.fallCounted=false;}
+      else { this.fallTop=Math.min(this.fallTop,hipY);
+        if(!this.fallCounted && hipY-this.fallTop>28){this.fallCounted=true;this.falls++;this.events.push({t:'fall'});} }
+    } else if(this.falling){
+      if(this.fallCounted) this.events.push({t:'land',drop:(hipY-this.fallTop)*M_PER_PX});
+      this.falling=false;
+    }
+    if(!this.won && ((C[0].pinned&&C[0].grip.type==='summit')||(C[1].pinned&&C[1].grip.type==='summit'))){
+      this.won=true; this.events.push({t:'win'});
+    }
+  }
+}
+if(typeof module!=='undefined') module.exports={World,J,LIMBS,G,DT,M_PER_PX,WALL_TOP,HOLD_INFO,surfaceGrip,PITCHES};
+
+// ===== RENDER: procedural pixel-art cliff, holds, climber =====
+const X0=-360, WW=720, Y0=WALL_TOP-260, WH=80-Y0;
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function hx(h){const n=parseInt(h.slice(1),16);return (0xff000000|((n&255)<<16)|(n&0xff00)|(n>>16))>>>0;}
+const RAMP_LO=['#221a1f','#3d2e2f','#5b463f','#7c614f','#9d7e62','#bd9e7c','#dac19b'].map(hx);
+const RAMP_HI=['#1a1d27','#2f3443','#495061','#687082','#8b93a4','#b0b7c5','#d8dde7'].map(hx);
+const RAMP_CRUMB=['#24130f','#47261c','#70402d','#99593b','#bf7a50','#dda477','#f0c79c'].map(hx);
+const SNOW=['#8fa1bb','#bccadd','#e4ebf5','#ffffff'].map(hx);
+const LICHEN=['#5d6a2c','#86913b','#b1b257'].map(hx);
+const GRASS=['#25391f','#3d5a27','#5e7d33','#89a647','#b0c75d'].map(hx);
+const SOIL=['#1f1814','#33271e','#4a3828','#634b34'].map(hx);
+const SKY=['#e3edf1','#c4dbe9','#9fc4e0','#7aa8d4','#5687c2','#3d67a8'].map(hx);
+const MTN=['#8a9dbb','#a6b6cf','#dfe7f2'].map(hx);
+const CLOUD=['#cfdbe8','#f4f8fc'].map(hx);
+const OUTLINE=hx('#120d14');
+const CHALK=hx('#f6f4ec');
+const PAL={
+  jacket:['#ff9a66','#e24a30','#a52b2c','#5c1626'].map(hx),
+  pants:['#6f92d8','#3f5ba9','#2a3a78','#191f47'].map(hx),
+  skin:['#ffd9b4','#e9aa7a','#b7714f','#6b3c2a'].map(hx),
+  chalky:['#fff4e6','#f1d3b6','#c99a7a','#6b3c2a'].map(hx),
+  shoe:['#857d8c','#4c4753','#2f2b35','#17141b'].map(hx),
+  helmet:['#fff3a6','#f4c430','#c48a1c','#6b4510'].map(hx),
+  harness:['#7ee0c8','#2fb39a','#1d7a6a','#0f3f38'].map(hx),
+  bag:['#ffffff','#dcdce4','#a3a3b4','#4d4d5e'].map(hx),
+};
+
+function darken(c,k){const r=(c&255)*k,g=((c>>8)&255)*k,b=((c>>16)&255)*k;return (0xff000000|(b<<16)|(g<<8)|r)>>>0;}
+
+function genWall(world){
+  const buf=new Uint32Array(WW*WH);
+  const hgt=new Float32Array(WW*WH);
+  const tone=new Float32Array(WW*WH);
+  const crack=new Uint8Array(WW*WH);
+  const rockR0=WALL_TOP-Y0;            // first rock row
+  const groundR=0-Y0;                  // first ground row
+  for(let r=rockR0-1;r<Math.min(WH,groundR+2);r++){
+    const wy=Y0+r;
+    for(let c=0;c<WW;c++){
+      const wx=X0+c;
+      hgt[r*WW+c]=rockH(wx,wy);
+    }
+  }
+  // rock tones
+  for(let r=rockR0;r<groundR;r++){
+    const wy=Y0+r;
+    for(let c=1;c<WW-1;c++){
+      const i=r*WW+c, wx=X0+c;
+      const gx=hgt[i+1]-hgt[i-1], gy=hgt[i+WW]-hgt[i-WW];
+      const je=jointEdge(wx,wy), id=je.id;
+      const edge=je.edge;
+      const pz=pitchAt(wy);
+      let t=0.42+(hgt[i]-0.5)*0.8+(gx+gy)*(pz===1?1.0:2.1)+(id-0.5)*(pz===1?0.08:0.2);
+      if(pz===1) t+=0.07;                                   // slab: smooth, pale, polished
+      else if(pz===2) t-=0.1+0.06*Math.sin(wx*0.05+hgt[i]*8); // overhang: in its own shadow
+      t+=Math.sin((wy*0.8+wx*0.3+hgt[i]*60)*0.09)*0.03;
+      const st=vn(wx/5,wy/150,51); if(st>0.6) t-=(st-0.6)*0.8;
+      if(edge<CRACK_VIS){ t=0.12+edge*3; crack[i]=1; } else if(edge<CRACK_GRIP){ t+=0.05; }
+      tone[i]=t;
+    }
+  }
+  // crack lips catch light on upper-left
+  for(let r=rockR0+1;r<groundR;r++) for(let c=1;c<WW-1;c++){
+    const i=r*WW+c; if(crack[i] && !crack[i-WW-1]) tone[i-WW-1]+=0.16;
+  }
+  for(let r=0;r<WH;r++){
+    const wy=Y0+r, a=Math.min(1,Math.max(0,wy/WALL_TOP));
+    for(let c=0;c<WW;c++){
+      const i=r*WW+c, wx=X0+c, b=BAYER[(c&3)+((r&3)<<2)]/16-0.5;
+      let col;
+      if(wy<WALL_TOP){
+        // sky, distant range, clouds
+        const f=(WALL_TOP-wy)/260;
+        col=SKY[Math.max(0,Math.min(5,Math.floor(f*6+b*0.9)))];
+        const mtop=WALL_TOP-14-46*fbm(wx/110,3,91,4)-14*vn(wx/22,0,93);
+        if(wy>mtop){ const snowLine=mtop+6+5*vn(wx/9,0,95); col=wy<snowLine?MTN[2]:MTN[(wy-mtop+b*4)>14?0:1]; }
+        const cl=fbm(wx/44,wy/13,101,4)-f*0.08;
+        if(cl>0.6) col=CLOUD[cl+b*0.05>0.66?1:0];
+      } else if(wy>=0){
+        if(wy<2) col=GRASS[Math.max(0,Math.min(4,Math.floor(2.5+vn(wx/3,wy,111)*2.5+b)))];
+        else { const s=vn(wx/4,wy/3,113); col=SOIL[Math.max(0,Math.min(3,Math.floor(s*4+b*0.8-(wy-2)*0.06)))];
+          if(h2(wx,wy,115)>0.93) col=RAMP_LO[3+((h2(wx,wy,117)*2)|0)]; }
+      } else {
+        const gy=hgt[i+WW]-hgt[i-WW];
+        const t=tone[i];
+        const idx=Math.max(0,Math.min(6,Math.floor(t*7+b*0.9)));
+        const hi=a+(vn(wx/55,wy/55,61)-0.5)*0.32>0.5+b*0.08;
+        col=(hi?RAMP_HI:RAMP_LO)[idx];
+        if(!crack[i] && isSnow(wx,wy,a,gy)) col=SNOW[Math.max(0,Math.min(3,idx-2))];
+        else if(!crack[i] && isMoss(wx,wy,a) && h2(wx,wy,83)>0.3) col=LICHEN[Math.max(0,Math.min(2,(idx-2)>>1))];
+      }
+      buf[i]=col;
+    }
+  }
+  // summit snow cornice
+  for(let c=0;c<WW;c++){
+    const r=WALL_TOP-Y0, wx=X0+c;
+    const lip=1+((vn(wx/6,0,121)*3)|0);
+    for(let k=-lip;k<3;k++){ const rr=r+k; if(rr>=0) buf[rr*WW+c]= k<0?SNOW[3]:(k<1?SNOW[2]:SNOW[1]); }
+  }
+  // ledges
+  for(const L of world.ledges){
+    if(L.type!=='ledge') continue;
+    const a=L.y/WALL_TOP, ramp=a>0.5?RAMP_HI:RAMP_LO;
+    for(let k=0;k<20;k++){
+      const rr=L.y-Y0+k; if(rr<0||rr>=WH) continue;
+      const taper=k<9?k*0.6:0;
+      const x1=Math.round(L.x1+taper+vn(k,L.y,131)*2-X0), x2=Math.round(L.x2-taper-vn(k,L.y,133)*2-X0);
+      for(let c=Math.max(0,x1-(k>=9?3:0));c<=Math.min(WW-1,x2+(k>=9?3:0));c++){
+        const i=rr*WW+c, b=BAYER[(c&3)+((rr&3)<<2)]/16-0.5, n=vn(c/3,k/2,135);
+        if(k===0) buf[i]=a>0.5?SNOW[2]:ramp[6];
+        else if(k===1) buf[i]=ramp[5];
+        else if(k<7) buf[i]=ramp[Math.max(1,Math.min(5,Math.floor(4.4-k*0.35+n*1.4+b)))];
+        else if(k===7) buf[i]=ramp[1];
+        else if(k===8) buf[i]=ramp[0];
+        else { const s=1-(k-9)/11; if(b+0.5<s*0.95) buf[i]=darken(buf[i],0.55); }
+      }
+    }
+    // grit & tufts on top
+    for(let x=Math.ceil(L.x1);x<L.x2;x++){
+      const c=x-X0, rr=L.y-Y0-1; const hsh=h2(x,L.y,141);
+      if(hsh>0.8) buf[rr*WW+c]=ramp[4];
+      if(a<0.5 && hsh<0.12){ for(let k=1;k<=1+((hsh*30)|0)%3;k++) buf[(L.y-Y0-k)*WW+c]=GRASS[k===1?2:3]; }
+    }
+  }
+  // grass blades at the base of the wall
+  for(let c=0;c<WW;c++){
+    const wx=X0+c, hsh=h2(wx,0,151); if(hsh>0.55){ const n=1+((hsh*40)|0)%4; for(let k=1;k<=n;k++) buf[(0-Y0-k)*WW+c]=GRASS[k===n?4:3-(k>2?1:0)]; }
+  }
+  return buf;
+}
+
+function makeHoldSprite(h){
+  const a=Math.min(1,Math.max(0,h.y/WALL_TOP));
+  const ramp = h.type==='crumbly'?RAMP_CRUMB:(a>0.5?RAMP_HI:RAMP_LO);
+  const rnd=mulberry32(h.seed);
+  let rx,ry,shx=1,shy=2;
+  switch(h.type){
+    case 'jug': rx=5.5+rnd()*1.5; ry=3.2+rnd()*0.8; shy=3; break;
+    case 'crimp': rx=3.6+rnd()*1.4; ry=1.5+rnd()*0.4; break;
+    case 'sloper': rx=5+rnd()*1.5; ry=4+rnd()*1; shx=1; shy=1; break;
+    case 'pocket': rx=ry=3+rnd()*0.4; shy=1; break;
+    default: rx=4.3+rnd()*0.8; ry=3.2+rnd()*0.6; break;
+  }
+  const w=Math.ceil(rx*2)+5, hh=Math.ceil(ry*2)+6, cx=w/2-0.5, cy=ry+1.5;
+  const col=new Uint32Array(w*hh), sh=new Uint8Array(w*hh);
+  const ph=rnd()*10;
+  const inside=(px,py)=>{const dx=(px+0.5-cx)/rx, dy=(py+0.5-cy)/ry, ang=Math.atan2(dy,dx);
+    const rad=1+(vn(ang*1.6+ph,ph,7)-0.5)*(h.type==='crimp'?0.25:0.4); return Math.hypot(dx,dy)/rad;};
+  const cracks=h.type==='crumbly'?[[rnd()*w,rnd()*hh,rnd()*6.28],[rnd()*w,rnd()*hh,rnd()*6.28]]:[];
+  for(let py=0;py<hh;py++)for(let px=0;px<w;px++){
+    const i=py*w+px, d=inside(px,py);
+    if(d<1){
+      const dx=(px+0.5-cx)/rx, dy=(py+0.5-cy)/ry, z=Math.sqrt(Math.max(0,1-d*d));
+      let l=-0.55*dx-0.65*dy+0.52*z;
+      let t=3.9+l*3.0;
+      if(h.type==='sloper') t=3.8+l*2.4;
+      if(d>0.78 && dy>0.05) t=Math.min(t,1.6);
+      if(h.type==='jug' && dy<-0.15 && d<0.72) t=dy<-0.55?1.2:0.6;          // incut lip
+      if(h.type==='jug' && d>=0.72 && dy<-0.2) t=6;
+      if(h.type==='crimp' && dy<-0.2) t=Math.max(t,5.5);
+      if(h.type==='pocket'){ if(d<0.58) t=d<0.3?0:0.6; else if(dy<0) t=Math.max(t,5); }
+      for(const [qx,qy,qa] of cracks){ const ddx=px-qx, ddy=py-qy; if(Math.abs(-Math.sin(qa)*ddx+Math.cos(qa)*ddy)<0.5 && Math.hypot(ddx,ddy)<5) t=0.5; }
+      col[i]=ramp[Math.max(0,Math.min(6,Math.floor(t+BAYER[(px&3)+((py&3)<<2)]/16*0.6)))];
+    } else if(inside(px-shx,py-shy)<1) sh[i]=1;
+  }
+  // outline (inner darkest ring on lower/right)
+  const out=new Uint32Array(col);
+  for(let py=0;py<hh;py++)for(let px=0;px<w;px++){
+    const i=py*w+px; if(col[i]) continue;
+    const nb=(px>0&&col[i-1])||(px<w-1&&col[i+1])||(py>0&&col[i-w])||(py<hh-1&&col[i+w]);
+    if(nb){ out[i]=ramp[0]; sh[i]=0; }
+  }
+  // chalk pixels (shown once used)
+  const chalk=[];
+  for(let k=0;k<7;k++){ const px=Math.floor(cx-rx*0.7+rnd()*rx*1.4), py=Math.floor(cy-ry*0.6+rnd()*ry*0.9);
+    if(px>=0&&px<w&&py>=0&&py<hh&&out[py*w+px]) chalk.push(py*w+px); }
+  return {w,h:hh,ox:Math.round(cx),oy:Math.round(cy),col:out,sh,chalk};
+}
+
+const FONT={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'3':['111','001','111','001','111'],
+'4':['101','101','111','001','001'],'5':['111','100','111','001','111'],'6':['111','100','111','101','111'],'7':['111','001','010','010','010'],
+'8':['111','101','111','101','111'],'9':['111','101','111','001','111'],'m':['00000','11110','10101','10101','10101']};
+
+class Renderer{
+  constructor(world){ this.world=world; this.wall=genWall(world); this.sprites=new Map(); this.parts=[]; this.tick=0; }
+  resize(W,H){ this.W=W; this.H=H; this.img=new ImageData(W,H); this.fb=new Uint32Array(this.img.data.buffer); this.mask=new Uint8Array(W*H); }
+  sprite(h){ let s=this.sprites.get(h); if(!s){ s=makeHoldSprite(h); this.sprites.set(h,s);} return s; }
+  burst(x,y,n,cols,sp,up){ for(let i=0;i<n;i++) this.parts.push({x,y,vx:(Math.random()-0.5)*sp,vy:-Math.random()*up,life:0.5+Math.random()*0.7,c:cols[(Math.random()*cols.length)|0],g:1}); }
+  dust(x,y,n){ for(let i=0;i<n;i++) this.parts.push({x:x+(Math.random()-0.5)*6,y,vx:(Math.random()-0.5)*30,vy:-Math.random()*14,life:0.4+Math.random()*0.5,c:CHALK,g:0.08}); }
+
+  text(str,x,y,col,sh){
+    const fb=this.fb,W=this.W,H=this.H;
+    let cx=x;
+    for(const ch of str){ const g=FONT[ch]; if(!g){cx+=2;continue;}
+      for(let r=0;r<5;r++)for(let c=0;c<g[r].length;c++) if(g[r][c]==='1'){
+        for(const [ox,oy,cc] of [[1,1,sh],[0,0,col]]){ const px=cx+c+ox, py=y+r+oy; if(px>=0&&px<W&&py>=0&&py<H) fb[py*W+px]=cc; } }
+      cx+=g[0].length+1; }
+  }
+
+  capsule(ax,ay,bx,by,r,pal,shake){
+    const fb=this.fb,mask=this.mask,W=this.W,H=this.H;
+    const minx=Math.max(0,Math.floor(Math.min(ax,bx)-r-1)), maxx=Math.min(W-1,Math.ceil(Math.max(ax,bx)+r+1));
+    const miny=Math.max(0,Math.floor(Math.min(ay,by)-r-1)), maxy=Math.min(H-1,Math.ceil(Math.max(ay,by)+r+1));
+    const dx=bx-ax, dy=by-ay, l2=dx*dx+dy*dy||1e-6;
+    for(let py=miny;py<=maxy;py++)for(let px=minx;px<=maxx;px++){
+      const qx=px+0.5-ax, qy=py+0.5-ay; let t=(qx*dx+qy*dy)/l2; t=t<0?0:t>1?1:t;
+      const ox=qx-dx*t, oy=qy-dy*t, d=Math.hypot(ox,oy);
+      if(d>r) continue;
+      const s=d>0.01?(ox*-0.6+oy*-0.8)/r:0;
+      let c;
+      if(d>r-0.9 && s<-0.15) c=pal[3]; else if(s>0.42) c=pal[0]; else if(s<-0.28) c=pal[2]; else c=pal[1];
+      const i=py*W+px; fb[i]=c; mask[i]=1;
+    }
+    return [minx,miny,maxx,maxy];
+  }
+
+  draw(ctx, cam, ui){
+    const w=this.world, W=this.W, H=this.H, fb=this.fb;
+    this.tick++;
+    const left=Math.round(cam.x-W/2), top=Math.round(cam.y-H/2);
+    // background
+    for(let r=0;r<H;r++){
+      const by=top+r-Y0;
+      if(by>=0 && by<WH){ const o=by*WW+(left-X0); fb.set(this.wall.subarray(o,o+W), r*W); }
+      else fb.fill(by<0?SKY[5]:SOIL[0], r*W, r*W+W);
+    }
+    // holds
+    const vis=w.holdsInRange(top-10, top+H+10);
+    for(const h of vis){
+      if(h.broken) continue;
+      if(h.x<left-10||h.x>left+W+10) continue;
+      const s=this.sprite(h);
+      let sx=Math.round(h.x)-left-s.ox, sy=Math.round(h.y)-top-s.oy;
+      if(h.type==='crumbly' && h.dmg>25 && (this.tick&2)) sx+=(this.tick&4)?1:-1;
+      for(let py=0;py<s.h;py++){ const y=sy+py; if(y<0||y>=H) continue;
+        for(let px=0;px<s.w;px++){ const x=sx+px; if(x<0||x>=W) continue;
+          const i=py*s.w+px, o=y*W+x;
+          if(s.col[i]) fb[o]=s.col[i]; else if(s.sh[i]) fb[o]=darken(fb[o],0.38);
+        } }
+      if(h.chalk){ for(const i of s.chalk){ const x=sx+i%s.w, y=sy+((i/s.w)|0); if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=CHALK; } }
+    }
+    // grab preview at each dragged hand/foot: ring colour = how much it can hold
+    for(const tg of ui.targets){
+      const q=tg.q, col=q>=0.75?hx('#7fd36b'):q>=0.45?hx('#f2c14e'):hx('#ff5a3c');
+      const rr=4.5+((this.tick>>3)&1)*0.8;
+      for(let a=0;a<36;a++){ if(a%3===2) continue; const x=Math.round(tg.x+Math.cos(a/36*6.283)*rr)-left, y=Math.round(tg.y+Math.sin(a/36*6.283)*rr)-top; if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=col; }
+    }
+    // summit flag
+    { const fx=Math.round(w.pathX(WALL_TOP)+24)-left, fy=WALL_TOP-top;
+      for(let k=1;k<18;k++){ const y=fy-k; if(fx>=0&&fx<W&&y>=0&&y<H) fb[y*W+fx]=OUTLINE; }
+      for(let yy=0;yy<6;yy++)for(let xx=1;xx<10;xx++){ const wv=Math.round(Math.sin(this.tick*0.12+xx*0.7)*1); const x=fx+xx, y=fy-17+yy+wv;
+        if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=(yy===0||yy===5||xx===9)?hx('#8e1b22'):hx('#e8333c'); } }
+    // climber
+    this.drawClimber(left, top, ui);
+    // wind: snow streaks (sparse warning, dense gust)
+    if(w.wind==='warn'||w.wind==='gust'){
+      const n=w.wind==='gust'?6:1;
+      for(let k=0;k<n;k++) this.parts.push({x:left+(w.windDir>0?-2:W+2), y:top+Math.random()*H, vx:w.windDir*(w.wind==='gust'?260:160)*(0.7+Math.random()*0.6), vy:(Math.random()-0.3)*20, life:2, c:CHALK, g:0.02, streak:true});
+    }
+    // particles
+    for(let i=this.parts.length-1;i>=0;i--){
+      const p=this.parts[i]; p.life-=1/60; if(p.life<=0){this.parts.splice(i,1);continue;}
+      p.vy+=G*p.g/60; p.x+=p.vx/60; p.y+=p.vy/60;
+      const x=Math.round(p.x)-left, y=Math.round(p.y)-top; if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=p.c;
+      if(p.streak){ const x2=x-Math.sign(p.vx); if(x2>=0&&x2<W&&y>=0&&y<H) fb[y*W+x2]=SNOW[1]; if(x<-4||x>W+4) p.life=0; }
+    }
+    // altitude ruler
+    const step=5/M_PER_PX;
+    for(let m=0;m<=50;m+=5){
+      const y=Math.round(-m/M_PER_PX)-top; if(y<-6||y>H+6) continue;
+      for(let x=W-5;x<W;x++) if(y>=0&&y<H){ fb[y*W+x]=CHALK; if(y+1<H) fb[(y+1)*W+x]=OUTLINE; }
+      const s=String(m)+'m'; const tw=s.length*4+2; this.text(s,W-7-tw,y-2,CHALK,OUTLINE);
+    }
+    void step;
+    ctx.putImageData(this.img,0,0);
+  }
+
+  drawClimber(left, top, ui){
+    const w=this.world, P=w.pts, W=this.W, H=this.H, fb=this.fb, mask=this.mask;
+    const S=(k,ox=0,oy=0)=>[P[k].x-left+ox, P[k].y-top+oy];
+    const shake=[0,1,2,3].map(i=>{const c=w.contacts[i]; return c.pinned && c.ratio>0.85 && (this.tick&1)?((this.tick&2)?1:-1):0;});
+    const sx=(k)=>{ const li=[J.LHA,J.RHA,J.LF,J.RF].indexOf(k); return li>=0?shake[li]:0; };
+    let bb=[1e9,1e9,-1e9,-1e9];
+    const cap=(a,b,r,pal)=>{ const A=S(a,sx(a)), B=S(b,sx(b)); const q=this.capsule(A[0],A[1],B[0],B[1],r,pal);
+      bb=[Math.min(bb[0],q[0]),Math.min(bb[1],q[1]),Math.max(bb[2],q[2]),Math.max(bb[3],q[3])]; };
+    const capP=(A,B,r,pal)=>{ const q=this.capsule(A[0],A[1],B[0],B[1],r,pal);
+      bb=[Math.min(bb[0],q[0]),Math.min(bb[1],q[1]),Math.max(bb[2],q[2]),Math.max(bb[3],q[3])]; };
+    // clear mask in region
+    let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9; for(const p of P){mnx=Math.min(mnx,p.x);mny=Math.min(mny,p.y);mxx=Math.max(mxx,p.x);mxy=Math.max(mxy,p.y);}
+    const cx0=Math.max(0,Math.floor(mnx-left-8)), cx1=Math.min(W-1,Math.ceil(mxx-left+8)), cy0=Math.max(0,Math.floor(mny-top-8)), cy1=Math.min(H-1,Math.ceil(mxy-top+8));
+    if(cx0>cx1||cy0>cy1) return;
+    for(let y=cy0;y<=cy1;y++) mask.fill(0,y*W+cx0,y*W+cx1+1);
+    // legs
+    for(const [hp,kn,ft] of [[J.LHIP,J.LK,J.LF],[J.RHIP,J.RK,J.RF]]){
+      cap(hp,kn,2.8,PAL.pants); cap(kn,ft,2.4,PAL.pants);
+      const F=S(ft,sx(ft)), out=ft===J.LF?-1:1;
+      capP([F[0]-out*0.3,F[1]+0.4],[F[0]+out*1.7,F[1]+0.9],2.1,PAL.shoe);   // seen from behind: heel, toe turned out
+    }
+    // torso
+    const mid=(a,b)=>[(P[a].x+P[b].x)/2-left,(P[a].y+P[b].y)/2-top];
+    const ch=mid(J.LS,J.RS), pv=mid(J.LHIP,J.RHIP);
+    cap(J.LS,J.RS,3.2,PAL.jacket);
+    capP([ch[0]*0.8+pv[0]*0.2,ch[1]*0.8+pv[1]*0.2],[pv[0]*0.85+ch[0]*0.15,pv[1]*0.85+ch[1]*0.15],5.6,PAL.jacket);
+    cap(J.LHIP,J.RHIP,3,PAL.pants);
+    // harness belt + chalk bag
+    capP([P[J.LHIP].x-left,P[J.LHIP].y-top-2.2],[P[J.RHIP].x-left,P[J.RHIP].y-top-2.2],1.1,PAL.harness);
+    capP([pv[0],pv[1]+0.5],[pv[0],pv[1]+2],2.1,PAL.bag);
+    // arms
+    for(const [s,e,hn,chk] of [[J.LS,J.LE,J.LHA,0],[J.RS,J.RE,J.RHA,1]]){
+      cap(s,e,2.3,PAL.jacket); cap(e,hn,2,PAL.skin);
+      const A=S(hn,sx(hn)); capP(A,A,2.5,PAL.chalky);
+      void chk;
+    }
+    // head: neck + helmet
+    const hd=S(J.HEAD), nk=S(J.NECK);
+    capP(nk,[hd[0]*0.5+nk[0]*0.5,hd[1]*0.5+nk[1]*0.5],1.8,PAL.skin);
+    capP(hd,hd,4.7,PAL.helmet);
+    capP([hd[0]-2.5,hd[1]+2.6],[hd[0]+2.5,hd[1]+2.6],0.7,PAL.helmet.map(()=>PAL.helmet[3]));
+    // silhouette outline
+    for(let y=Math.max(1,bb[1]-1);y<=Math.min(H-2,bb[3]+1);y++)for(let x=Math.max(1,bb[0]-1);x<=Math.min(W-2,bb[2]+1);x++){
+      const i=y*W+x; if(mask[i]) continue;
+      if(mask[i-1]||mask[i+1]||mask[i-W]||mask[i+W]) fb[i]=OUTLINE;
+    }
+    // selected limb marker
+    if(!ui.dragging && ui.selected!=null){
+      const p=P[LIMBS[ui.selected].end], col=hx('#ffe14d');
+      const rr=6+((this.tick>>4)&1);
+      for(let a=0;a<28;a++){ if((a+((this.tick>>2)&3))%4>1) continue; const x=Math.round(p.x+Math.cos(a/28*6.283)*rr)-left, y=Math.round(p.y+Math.sin(a/28*6.283)*rr)-top; if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=col; }
+    }
+    // load meters above grips
+    for(let i=0;i<4;i++){
+      const c=w.contacts[i]; if(!c.pinned) continue;
+      const L=LIMBS[i]; if(c.ratio<0.5) continue;
+      const p=P[L.end]; const bx=Math.round(p.x)-left-4, by=Math.round(p.y)-top+(L.hand?-8:5);
+      const ratio=Math.min(1,c.ratio), fill=Math.round(ratio*7);
+      const col=ratio<0.6?hx('#7fd36b'):ratio<0.85?hx('#f2c14e'):((this.tick&4)?hx('#ff5a3c'):hx('#ffd0c4'));
+      for(let yy=0;yy<4;yy++)for(let xx=0;xx<9;xx++){ const x=bx+xx,y=by+yy; if(x<0||x>=W||y<0||y>=H) continue;
+        const border=yy===0||yy===3||xx===0||xx===8; fb[y*W+x]=border?OUTLINE:(xx-1<fill?col:hx('#3a3346')); }
+    }
+  }
+}
+
+// ===== MAIN: input, camera, HUD, sound =====
+(function(){
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const world=new World(20261110);
+let R=null;
+const cam={x:0,y:-60};
+let W=0,H=0,SC=1;
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let bestAlt=parseFloat(store.get('gl-best')||'0')||0;
+let bestTime=parseFloat(store.get('gl-time')||'0')||0;
+
+function resize(){
+  const dpr=window.devicePixelRatio||1, vw=innerWidth, vh=innerHeight;
+  const dw=vw*dpr, dh=vh*dpr;
+  let s=Math.max(2,Math.round(Math.min(dw/200,dh/330)));
+  while(dw/s>720) s++;
+  W=Math.ceil(dw/s); H=Math.ceil(dh/s); SC=s/dpr;
+  cv.width=W; cv.height=H;
+  cv.style.width=(W*SC)+'px'; cv.style.height=(H*SC)+'px';
+  ctx.imageSmoothingEnabled=false;
+  if(R) R.resize(W,H);
+}
+addEventListener('resize',resize);
+
+// ---------- sound ----------
+let AC=null, soundOn=store.get('gl-snd')!=='0';
+function initAudio(){ if(AC) return; try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;} }
+function noise(dur,f0,f1,vol,type='bandpass'){
+  if(!AC||!soundOn) return;
+  const n=Math.floor(AC.sampleRate*dur), b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=AC.createBufferSource(); s.buffer=b;
+  const f=AC.createBiquadFilter(); f.type=type; f.frequency.setValueAtTime(f0,AC.currentTime); f.frequency.exponentialRampToValueAtTime(f1,AC.currentTime+dur); f.Q.value=1.2;
+  const g=AC.createGain(); g.gain.value=vol; s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+}
+function tone(f0,f1,dur,vol,type='square'){
+  if(!AC||!soundOn) return;
+  const o=AC.createOscillator(), g=AC.createGain(); o.type=type;
+  o.frequency.setValueAtTime(f0,AC.currentTime); o.frequency.exponentialRampToValueAtTime(f1,AC.currentTime+dur);
+  g.gain.setValueAtTime(vol,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+  o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+}
+const SFX={
+  grip:()=>{noise(0.06,2400,900,0.25);tone(520,700,0.05,0.04);},
+  slip:()=>{noise(0.28,3000,300,0.35);tone(400,140,0.25,0.06,'sawtooth');},
+  crumble:()=>{noise(0.5,900,120,0.5,'lowpass');},
+  land:()=>{noise(0.18,300,60,0.7,'lowpass');tone(90,40,0.2,0.15,'sine');},
+  win:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,0.18,0.07),i*120));},
+  fall:()=>{tone(700,200,0.5,0.05,'triangle');},
+  wind:()=>{noise(1.4,500,1400,0.12,'bandpass');},
+  gust:()=>{noise(1.8,1600,300,0.3,'bandpass');},
+};
+
+// ---------- toast ----------
+let toastT=0;
+function toast(msg,kind){ const t=$('toast'); t.textContent=msg; t.className='toast show '+(kind||''); toastT=2.2; }
+
+// ---------- input: pick a limb on the pad, drag anywhere to move it ----------
+let selected=1;
+const drag={id:null,sx:0,sy:0,lx:0,ly:0};
+function torsoCenter(){ let x=0,y=0; for(const k of [J.LS,J.RS,J.LHIP,J.RHIP]){x+=world.pts[k].x;y+=world.pts[k].y;} return {x:x/4,y:y/4}; }
+function select(i){
+  if(drag.id!==null) return;
+  selected=i;
+  for(let k=0;k<4;k++) $('m'+k).setAttribute('aria-pressed', k===i?'true':'false');
+}
+function pxPerCss(){ const r=cv.getBoundingClientRect(); return W/r.width; }
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(!$('intro').hidden || !$('win').hidden || !$('menuOv').hidden) return;
+  if(drag.id!==null) return;
+  initAudio();
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  world.started=true;
+  const q=world.pts[LIMBS[selected].end];
+  if(world.contacts[selected].pinned) world.release(selected);
+  drag.id=e.pointerId; drag.sx=e.clientX; drag.sy=e.clientY; drag.lx=q.x; drag.ly=q.y;
+  world.drives[selected]={tx:q.x,ty:q.y};
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag.id) return; e.preventDefault();
+  const k=pxPerCss();
+  world.drives[selected]={tx:drag.lx+(e.clientX-drag.sx)*k, ty:drag.ly+(e.clientY-drag.sy)*k};
+});
+function endPtr(e){
+  if(e.pointerId!==drag.id) return;
+  drag.id=null;
+  delete world.drives[selected];
+  world.tryGrip(selected);
+}
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+for(let k=0;k<4;k++){
+  const b=$('m'+k);
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); select(k); });
+  b.addEventListener('click',()=>select(k));
+}
+addEventListener('keydown',e=>{
+  const map={q:0,w:1,a:2,s:3,'1':0,'2':1,'3':2,'4':3};
+  const k=map[e.key.toLowerCase()]; if(k!==undefined) select(k);
+});
+
+// ---------- buttons ----------
+let rstArm=0;
+$('rst').addEventListener('click',()=>{
+  if(rstArm>0){ doReset(); return; }
+  rstArm=2.5; $('rst').textContent='もう一度で確定';
+});
+function doReset(){ drag.id=null; world.reset(); rstArm=0; $('rst').textContent='やり直す'; cam.x=0; cam.y=-60; $('win').hidden=true; $('menuOv').hidden=true; paused=false; toast('地上からやり直し'); }
+$('snd').addEventListener('click',()=>{ soundOn=!soundOn; store.set('gl-snd',soundOn?'1':'0'); $('snd').textContent=soundOn?'音 ON':'音 OFF'; initAudio(); });
+$('snd').textContent=soundOn?'音 ON':'音 OFF';
+let paused=false;
+$('go').addEventListener('click',()=>{ initAudio(); $('intro').hidden=true; paused=false; });
+$('again').addEventListener('click',()=>{ doReset(); });
+$('how').addEventListener('click',()=>{ $('menuOv').hidden=true; $('intro').hidden=false; });
+$('menu').addEventListener('click',()=>{
+  $('sBest').textContent=world.maxAlt.toFixed(1)+'m'; $('sFalls').textContent=world.falls+'回'; $('sTime').textContent=fmtTime(world.time);
+  $('menuOv').hidden=false; paused=true;
+});
+$('close').addEventListener('click',()=>{ $('menuOv').hidden=true; paused=false; });
+
+// ---------- HUD (minimal) ----------
+function fmtTime(t){ const m=Math.floor(t/60), s=Math.floor(t%60); return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+let hudT=0, curPitch=-1;
+function updateHUD(){
+  $('alt').textContent=world.alt.toFixed(1);
+  const hy=(world.pts[J.LHIP].y+world.pts[J.RHIP].y)/2, pi=pitchAt(hy);
+  if(pi!==curPitch){ curPitch=pi; $('pitch').textContent='P'+(pi+1)+' '+PITCHES[pi].name; }
+  for(let i=0;i<4;i++){
+    const c=world.contacts[i], bar=$('mb'+i), box=$('m'+i);
+    const r=c.pinned?Math.min(1,c.ratio):0;
+    bar.style.width=(r*100).toFixed(0)+'%';
+    bar.dataset.lv=r<0.6?'ok':r<0.85?'warn':'risk';
+    box.dataset.pump=(LIMBS[i].hand && c.pump>0.6)?'1':'0';
+  }
+}
+function currentTargets(){
+  if(drag.id===null) return [];
+  const f=world.findHold(selected); if(!f) return [];
+  const L=LIMBS[selected], info=HOLD_INFO[f.grip.type], kg=f.grip.base*(L.hand?1:info.foot*(f.grip.fm||1));
+  const e=world.pts[L.end];
+  return [{i:selected,type:f.grip.type,kg,q:Math.min(1,kg/(L.hand?55:95)),x:e.x,y:e.y}];
+}
+let bannerT=null;
+function banner(k,t,sub){
+  const b=$('banner'); $('bnK').textContent=k; $('bnT').textContent=t; $('bnS').textContent=sub;
+  b.hidden=true; void b.offsetWidth; b.hidden=false;
+  clearTimeout(bannerT); bannerT=setTimeout(()=>{ b.hidden=true; },3500);
+}
+
+// ---------- events ----------
+function handleEvents(){
+  for(const ev of world.events){
+    switch(ev.t){
+      case 'grip': SFX.grip(); R.dust(ev.x,ev.y,4); break;
+      case 'slip': {
+        SFX.slip();
+        const name=LIMBS[ev.i].name, hn=HOLD_INFO[ev.type].name;
+        toast(name+'が滑った('+hn+')','bad');
+        R.dust(ev.x,ev.y,8); break; }
+      case 'crumble': SFX.crumble(); toast('脆い岩が崩れた！','bad'); R.burst(ev.x,ev.y,16,[RAMP_CRUMB[2],RAMP_CRUMB[3],RAMP_CRUMB[1]],60,40); break;
+      case 'balance': SFX.slip(); toast('両手が離れて壁から剥がれた','bad'); break;
+      case 'fall': SFX.fall(); break;
+      case 'pitch': { const P=PITCHES[ev.i]; banner('PITCH '+(ev.i+1)+' / 4',P.name,P.sub); SFX.win(); break; }
+      case 'windWarn': SFX.wind(); toast((ev.dir>0?'← ':'')+'風が来る'+(ev.dir>0?'':' →'),'warn'); break;
+      case 'gust': SFX.gust(); break;
+      case 'land': { SFX.land(); const P=world.pts; R.burst((P[J.LF].x+P[J.RF].x)/2,Math.max(P[J.LF].y,P[J.RF].y),10,[RAMP_LO[3],RAMP_LO[4],SOIL[2]],50,30);
+        toast(ev.drop.toFixed(1)+'m 落ちた','bad'); break; }
+      case 'win': {
+        SFX.win();
+        const t=world.time; if(!bestTime||t<bestTime){ bestTime=t; store.set('gl-time',String(t)); }
+        $('wtime').textContent=fmtTime(t); $('wfalls').textContent=world.falls; $('wbest').textContent=fmtTime(bestTime);
+        setTimeout(()=>{ $('win').hidden=false; },900); break; }
+    }
+  }
+  world.events.length=0;
+}
+
+// ---------- loop ----------
+let last=performance.now(), wasResting=false;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(!paused) world.step(dt);
+  handleEvents();
+  if(world.maxAlt>bestAlt+0.2){ bestAlt=world.maxAlt; store.set('gl-best',bestAlt.toFixed(2)); }
+  // camera
+  const tc=torsoCenter();
+  const fast=world.falling?10:3.2;
+  cam.x+=(tc.x-cam.x)*Math.min(1,dt*2.5);
+  cam.y+=(tc.y+H*0.06-cam.y)*Math.min(1,dt*fast);
+  cam.x=Math.max(X0+W/2,Math.min(X0+WW-W/2,cam.x));
+  cam.y=Math.max(Y0+H/2,Math.min(Y0+WH-H/2,cam.y));
+  R.draw(ctx,cam,{targets:currentTargets(),selected,dragging:drag.id!==null});
+  hudT-=dt; if(hudT<=0){ updateHUD(); hudT=0.08; }
+  if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').className='toast'; }
+  if(rstArm>0){ rstArm-=dt; if(rstArm<=0) $('rst').textContent='やり直す'; }
+  if(world.resting && !wasResting) toast('テラスで休憩中…腕が回復する'); wasResting=world.resting;
+  requestAnimationFrame(frame);
+}
+
+resize();
+requestAnimationFrame(()=>setTimeout(()=>{
+  R=new Renderer(world); R.resize(W,H);
+  $('loading').hidden=true; $('go').disabled=false;
+  requestAnimationFrame(frame);
+},30));
+})();
+
+</script>
+
+<script src="../../back.js"></script>
+</body></html>

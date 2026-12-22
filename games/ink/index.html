@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>インクの一筆</title>
+<meta name="claude:search" content="黒い画面のグリッドにスタートからゴールまで一本の線を引くミニマルなパズルゲーム。色の点を通るとインクの色が変わり、指定の色でマスを塗る。門・混色・インク残量・角塗り・垂れる・囲み塗り・滑る床・スイッチ床・押せるブロック・橋・ワープ・ちょうどN手・数字マス・区切りのモジュールを組み合わせる。チュートリアル、ランダム生成の通常モード、モジュールを選ぶカスタムモードがある、細い白線とフラットな幾何学模様の一筆書きパズル。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--line:#3a3a3a;--grid:#555;--dim:#7a7a7a;--none:#4a4a4a;--block:#5c5c5c;--R:#ff4b3e;--B:#3f7cff;--Y:#ffd23f;--P:#b36dff;--O:#ff8b2c;--G:#2fd27c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;font-weight:500;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 10px}
+button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.25;cursor:default}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.bar{display:flex;align-items:center;gap:6px;min-height:48px;flex:none}
+.bar h2{margin:0;font-size:15px;font-weight:500;color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.sq{width:44px;padding:0;display:grid;place-items:center;flex:none}
+.sq svg{width:18px;height:18px}
+.ico{fill:none;stroke:currentColor;stroke-width:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#title{align-items:center;justify-content:center;gap:clamp(18px,4vh,36px)}
+#title .art{width:min(62vw,40vh,320px);aspect-ratio:1}
+#title .art svg{width:100%;height:100%;display:block}
+#title h1{font-size:22px;line-height:1.05;margin:0;font-weight:500}
+.menu{display:grid;width:min(100%,300px)}
+.menu>button,.menu .row{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 4px;font-size:17px;border-top:1px solid var(--line)}
+.menu>button:last-child{border-bottom:1px solid var(--line)}
+.menu small{font-size:13px;color:var(--dim)}
+.menu .row{padding:0}
+.menu .row>button{flex:1;text-align:start;min-height:52px;padding:0 4px;font-size:17px}
+.wsw{display:flex}
+.wsw button{padding:0 8px;font-size:14px;color:var(--dim)}
+.wsw button.on{color:var(--ink)}
+</style>
+<section id="title" class="screen on">
+  <div class="art" id="art"></div>
+  <h1>インクの一筆</h1>
+  <div class="menu">
+    <button id="m-tut">チュートリアル <small id="p-tut"></small></button>
+    <div class="row"><button id="m-norm">通常 <small id="p-norm" hidden></small></button><span class="wsw" id="normsize"><button data-w="0">標準</button><button data-w="1">広い</button></span></div>
+    <button id="m-cus">カスタム <small></small></button>
+  </div>
+  <p id="wnote" hidden></p>
+</section>
+
+<style>
+#tut .list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3vh,26px);max-width:560px;width:100%;margin:0 auto}
+#tut .g p{margin:0 0 8px;font-size:13px;color:var(--dim)}
+#tut .row{display:flex;flex-wrap:wrap;gap:8px}
+.st{width:clamp(40px,12vw,50px);height:clamp(40px,12vw,50px);padding:0;font-variant-numeric:tabular-nums;border:1px solid var(--line);color:var(--dim);font-size:14px}
+.st.done{border-color:var(--ink);color:var(--ink)}
+#tut .info{display:none}
+</style>
+<section id="tut" class="screen">
+  <div class="bar"><button class="sq back" aria-label="タイトルへ"><svg viewBox="0 0 16 16"><path class="ico" d="M10 2 4 8l6 6"/></svg></button><h2>チュートリアル</h2><span class="sq"></span></div>
+  <div class="list" id="tutlist"></div>
+</section>
+
+<style>
+#cus .body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3vh,26px);max-width:560px;width:100%;margin:0 auto}
+.mods{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+@media (max-width:620px){.mods{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.mod{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 2px;min-height:clamp(62px,10vh,80px);font-size:11px;line-height:1.15;color:var(--dim);border:1px solid transparent}
+.mod svg{width:26px;height:26px;opacity:.45}
+.mod.on{color:var(--ink);border-color:var(--ink)}
+.mod.on svg{opacity:1}
+.mod:disabled{opacity:.15}
+.cinfo{min-height:3em;font-size:13px;color:var(--dim);margin:0;text-align:center}
+.seg{display:flex;gap:2px;align-items:center;justify-content:center}
+.seg span{font-size:13px;color:var(--dim);margin-right:8px}
+.seg button{color:var(--dim);min-width:44px}
+.seg button.on{color:var(--ink)}
+#cus .go{min-height:52px;font-size:17px;border:1px solid var(--ink);width:min(100%,300px);margin:0 auto}
+</style>
+<section id="cus" class="screen">
+  <div class="bar"><button class="sq back" aria-label="タイトルへ"><svg viewBox="0 0 16 16"><path class="ico" d="M10 2 4 8l6 6"/></svg></button><h2>カスタム</h2><span class="sq" id="cuscount" style="font-size:13px;color:var(--dim)"></span></div>
+  <div class="body">
+    <div class="mods" id="mods"></div>
+    <p class="cinfo" id="cinfo"></p>
+    <div class="seg" id="sizes"><span>盤</span><button data-s="5">5</button><button data-s="6">6</button><button data-s="7">7</button><button data-s="8">8</button></div>
+    <button class="go" id="cgo">はじめる</button>
+  </div>
+</section>
+
+<style>
+#play .pm{flex:1;min-height:0;width:100%;max-width:1100px;margin:0 auto;display:grid;grid-template-areas:"info" "stage" "ctrl";grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+#play .info{grid-area:info;text-align:center}
+#play .stage{grid-area:stage;min-height:0;display:flex;align-items:center;justify-content:center}
+#board{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#play .ctrl{grid-area:ctrl;display:flex;flex-direction:column;gap:6px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;min-height:36px}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:0 6px;min-height:36px;color:var(--ink)}
+.chip svg{width:22px;height:22px}
+.chip span{font-size:12px;color:var(--dim)}
+.desc{margin:2px auto 0;font-size:13px;color:var(--dim);line-height:1.5;max-width:420px}
+.desc:empty{display:none}
+.hud{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;color:var(--dim);min-height:22px;font-variant-numeric:tabular-nums}
+.swc{width:12px;height:12px;flex:none}
+#bridgeinfo{display:flex;gap:14px;align-items:center}#bridgeinfo svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px;opacity:.6}
+.ink{display:flex;align-items:center;gap:6px}
+#inkname{display:none}
+.pips{display:flex;gap:4px}.pips i{width:7px;height:7px;border:1px solid var(--dim);display:block}.pips i.f{background:var(--ink);border-color:var(--ink)}
+.btns{display:flex;gap:4px;justify-content:center}
+.btns button{color:var(--dim);font-size:14px;padding:0 12px}
+.btns button:not(:disabled):active{color:var(--ink)}
+.msg{min-height:44px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:14px;color:var(--dim);text-align:center}
+.msg.ok{color:var(--ink)}
+.msg.ok button{border:1px solid var(--ink);padding:0 22px}
+.blink{animation:bl .8s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.pulse{animation:pu 1s ease-in-out infinite}@keyframes pu{50%{opacity:.2}}
+@media (min-aspect-ratio:1/1) and (min-width:700px){
+  #play .pm{grid-template-areas:"stage info" "stage ctrl" "stage .";padding-top:16px;grid-template-columns:minmax(0,1fr) minmax(240px,300px);grid-template-rows:auto auto 1fr;gap:14px 40px}
+  #play .info,#play .ctrl{text-align:start;align-items:flex-start}
+  .chips,.hud,.btns,.msg{justify-content:flex-start}
+  .desc{margin:6px 0 0}
+}
+</style>
+<section id="play" class="screen">
+  <div class="bar">
+    <button class="sq back" id="pback" aria-label="戻る"><svg viewBox="0 0 16 16"><path class="ico" d="M10 2 4 8l6 6"/></svg></button>
+    <h2 id="name"></h2>
+    <button class="sq" id="rules" aria-label="ルール"><svg viewBox="0 0 16 16"><circle class="ico" cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg></button>
+  </div>
+  <div class="pm">
+    <div class="info"><div class="chips" id="chips"></div><p class="desc" id="desc"></p></div>
+    <div class="stage"><svg id="board" role="img" aria-label="パズルの盤面"></svg></div>
+    <div class="ctrl">
+      <div class="hud"><span class="ink"><span class="swc" id="sw"></span><span id="inkname"></span></span><span class="pips" id="pips"></span><span id="bridgeinfo"></span></div>
+      <div class="btns"><button id="undo">戻す</button><button id="reset">最初から</button><button id="hint">ヒント</button><button id="skip">スキップ</button></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov.on{display:flex}
+.sheet{background:var(--bg);border:1px solid var(--line);width:min(520px,100%);max-height:100%;overflow:auto;padding:14px 18px}
+.sheet h3{margin:0 0 8px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:10px;color:var(--dim)}
+.sheet h3 button{margin-left:auto}
+.keys{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px 14px;align-items:center;font-size:13px;margin-bottom:14px;color:var(--dim)}
+.keys svg{width:30px;height:30px}
+.keys b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+.sheet ol{margin:4px 0 0;padding-left:1.3em;font-size:13px;color:var(--dim)}
+.sheet .h{margin:14px 0 4px;font-size:13px}
+.gen{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;border:0}
+.genbar{width:160px;height:1px;background:var(--line);position:relative;overflow:hidden}
+.genbar i{position:absolute;top:0;bottom:0;width:30%;background:var(--ink);animation:gb 1.1s linear infinite}@keyframes gb{from{left:-30%}to{left:100%}}
+#gentitle{font-weight:500;font-size:14px;color:var(--dim)}
+#gencancel{color:var(--dim);font-size:13px}
+</style>
+<div class="ov" id="ovrules"><div class="sheet" id="rulesheet"></div></div>
+<div class="ov" id="ovgen"><div class="sheet gen"><b id="gentitle">盤面を作っています</b><div class="genbar"><i></i></div><span id="genprog" style="color:var(--dim);font-size:12px"></span><button id="gencancel">やめる</button></div></div>
+
+<script id="core">
+// インクの一筆 — ゲームエンジン（ブラウザとNodeで共用）
+// 状態のマス情報は1本の配列 b にまとめる（型付き配列より複製が速い）： [visited n][paint n][axis n][blocks n][ev 10]
+const ENGINE = (() => {
+  const T = { EMPTY: 0, WALL: 1, START: 2, GOAL: 3, SRC: 4, TGT: 5, GATE: 6, SLIDE: 7, TOG: 8, SWITCH: 9, WARP: 10, NUM: 11, MARK: 12 };
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // 上 右 下 左
+  const CNAME = ['', 'R', 'B', 'Y', 'P', 'O', 'G'];
+  const CID = { R: 1, B: 2, Y: 3, P: 4, O: 5, G: 6 };
+  const DIRC = { '^': 0, '>': 1, 'v': 2, '<': 3 };
+  const EVN = ['push', 'slide', 'sw', 'gate', 'corner', 'togPass', 'togOpen', 'mixed', 'inkChange', 'cross', 'warp'];
+
+  function mix(a, b) {
+    const s = a < b ? a * 10 + b : b * 10 + a;
+    return s === 12 ? 4 : s === 13 ? 5 : s === 23 ? 6 : b;
+  }
+
+  function parse(def) {
+    const w = def.w, h = def.h, n = w * h;
+    const type = new Int8Array(n), col = new Int8Array(n), dir = new Int8Array(n);
+    const blocks = new Uint8Array(n), togClosed = new Uint8Array(n), val = new Int8Array(n), pair = new Int16Array(n).fill(-1);
+    const warps = {};
+    let start = -1, goal = -1;
+    def.rows.forEach((row, y) => {
+      row.trim().split(/\s+/).forEach((tk, x) => {
+        const i = y * w + x, c0 = tk[0];
+        if (tk === '.') type[i] = T.EMPTY;
+        else if (tk === '#') type[i] = T.WALL;
+        else if (tk === 'S') { type[i] = T.START; start = i; }
+        else if (tk === 'G') { type[i] = T.GOAL; goal = i; }
+        else if (c0 === 's') { type[i] = T.SRC; col[i] = CID[tk[1]]; }
+        else if (c0 === 't') { type[i] = T.TGT; col[i] = CID[tk[1]]; }
+        else if (c0 === 'g') { type[i] = T.GATE; col[i] = CID[tk[1]]; }
+        else if (tk in DIRC) { type[i] = T.SLIDE; dir[i] = DIRC[tk]; }
+        else if (tk === 'W') { type[i] = T.TOG; togClosed[i] = 1; }
+        else if (tk === 'w') { type[i] = T.TOG; togClosed[i] = 0; }
+        else if (tk === '*') type[i] = T.SWITCH;
+        else if (tk === 'B') { type[i] = T.EMPTY; blocks[i] = 1; }
+        else if (c0 === 'o') { type[i] = T.WARP; val[i] = +tk.slice(1); (warps[tk] = warps[tk] || []).push(i); }
+        else if (c0 === 'n') { type[i] = T.NUM; val[i] = +tk.slice(1); }
+        else if (tk === 'x') type[i] = T.MARK;
+        else throw new Error('bad token ' + tk);
+      });
+    });
+    for (const k in warps) { const [a, c] = warps[k]; if (c === undefined) throw new Error('warp pair ' + k); pair[a] = c; pair[c] = a; }
+    const m = def.mods || {};
+    const nbt = new Int16Array(n * 4);
+    for (let i = 0; i < n; i++) for (let d = 0; d < 4; d++) {
+      const x = i % w + DX[d], y = (i / w | 0) + DY[d];
+      nbt[i * 4 + d] = x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
+    }
+    return { w, h, n, type, col, dir, blocks, togClosed, val, pair, start, goal, nbt, hasWarp: Object.keys(warps).length > 0,
+      mods: { amount: m.amount | 0, mix: !!m.mix, corner: !!m.corner, drip: !!m.drip, enclose: !!m.enclose, bridge: m.bridge | 0, steps: m.steps | 0, pushMode: m.pushMode | 0 } };
+  }
+
+  const nb = (L, i, d) => L.nbt[i * 4 + d];
+
+  function init(L) {
+    const n = L.n, b = new Array(n * 4 + EVN.length).fill(0);
+    b.fill(-1, n, 2 * n); b.fill(-2, 2 * n, 3 * n);
+    for (let i = 0; i < n; i++) b[3 * n + i] = L.blocks[i];
+    b[L.start] = 1; b[n + L.start] = 0;
+    return { pos: L.start, ink: 0, amt: 0, tog: 0, cross: 0, b, pl: { c: L.start, p: null }, len: 1, lastDir: -1, done: false };
+  }
+  const clone = s => ({ pos: s.pos, ink: s.ink, amt: s.amt, tog: s.tog, cross: s.cross, b: s.b.slice(), pl: s.pl, len: s.len, lastDir: s.lastDir, done: s.done });
+
+  // 画面・生成用の読み出し
+  const visited = (L, s, i) => s.b[i];
+  const paintOf = (L, s, i) => s.b[L.n + i];
+  const blockAt = (L, s, i) => s.b[3 * L.n + i];
+  const ev = (L, s) => { const o = {}; EVN.forEach((k, j) => { o[k] = s.b[4 * L.n + j]; }); return o; };
+  const pathArray = s => { const a = []; for (let q = s.pl; q; q = q.p) a.push(q.c); return a.reverse(); };
+
+  const isClosed = (L, s, i) => L.type[i] === T.TOG && (L.togClosed[i] ^ s.tog) === 1;
+  const floor = t => t === T.EMPTY || t === T.TGT;
+  const paintable = (L, s, i) => floor(L.type[i]) && !s.b[i] && !s.b[3 * L.n + i];
+
+  // 0: 不可, 1: 進める, 2: 押して進む, 3: 橋で交差
+  function canEnter(L, s, i, d, sliding) {
+    if (i < 0) return 0;
+    const n = L.n, b = s.b;
+    if (b[i]) {
+      if (!sliding && b[i] === 1 && s.cross < L.mods.bridge && floor(L.type[i]) &&
+        !b[3 * n + i] && b[2 * n + i] >= 0 && b[2 * n + i] !== d % 2) return 3;
+      return 0;
+    }
+    const t = L.type[i];
+    if (t === T.WALL || t === T.NUM || t === T.MARK) return 0;
+    if (t === T.WARP && b[L.pair[i]]) return 0;
+    if (t === T.TOG && (L.togClosed[i] ^ s.tog) === 1) return 0;
+    if (t === T.GATE && s.ink !== L.col[i]) return 0;
+    if (b[3 * n + i]) {
+      if (sliding || L.mods.pushMode === 1) return 0; // pushMode 1: 箱は動かない壁（生成時の検査用）
+      if (L.mods.pushMode === 2) return 4;           // pushMode 2: 押すと箱が消える（生成時の検査用）
+      const j = nb(L, i, d);
+      if (j < 0 || b[j] || b[3 * n + j] || !floor(L.type[j])) return 0;
+      return 2;
+    }
+    return 1;
+  }
+
+  function enter(L, s, i, d, how, warped) {
+    const n = L.n, b = s.b, E0 = 4 * n;
+    if (how === 2) { const j = nb(L, i, d); b[3 * n + i] = 0; b[3 * n + j] = 1; b[E0]++; }
+    if (how === 4) { b[3 * n + i] = 0; b[E0]++; }
+    if (L.mods.corner && s.lastDir >= 0 && s.lastDir !== d && s.pl.p && L.nbt[s.pos * 4 + (s.lastDir + 2) % 4] === s.pl.p.c && L.nbt[s.pos * 4 + d] === i) {
+      const X = s.pos, P = s.pl.p.c, w = L.w;
+      const ix = (P % w) + (i % w) - (X % w), iy = (P / w | 0) + (i / w | 0) - (X / w | 0);
+      if (ix >= 0 && iy >= 0 && ix < w && iy < L.h) {
+        const k = iy * w + ix;
+        if (paintable(L, s, k) && b[n + X] > 0) { b[n + k] = b[n + X]; b[E0 + 4]++; }
+      }
+    }
+    b[2 * n + s.pos] = s.lastDir === d ? d % 2 : -1;
+    if (how === 3) { s.cross++; b[E0 + 9]++; b[i] = 2; } else b[i] = 1;
+    s.pl = { c: i, p: s.pl }; s.len++; s.pos = i; s.lastDir = d;
+    const t = L.type[i];
+    if (t === T.SRC) {
+      const c = L.col[i];
+      const nInk = (L.mods.mix && s.ink >= 1 && s.ink <= 3 && s.ink !== c) ? mix(s.ink, c) : c;
+      if (nInk >= 4) b[E0 + 7]++;
+      if (nInk !== s.ink) b[E0 + 8]++;
+      s.ink = nInk; s.amt = L.mods.amount; b[n + i] = s.ink;
+    } else {
+      b[n + i] = s.ink;
+      if (t === T.GATE) b[E0 + 3]++;
+      if (t === T.TOG) { b[E0 + 5]++; if (L.togClosed[i]) b[E0 + 6]++; }
+      if (L.mods.amount && s.ink > 0) { s.amt--; if (s.amt <= 0) { s.ink = 0; s.amt = 0; } }
+    }
+    if (t === T.SWITCH) { s.tog ^= 1; b[E0 + 2]++; }
+    if (t === T.GOAL) s.done = true;
+    if (t === T.WARP && !warped) { b[E0 + 10]++; enter(L, s, L.pair[i], d, 1, true); }
+  }
+
+  // プレイヤーの1手。新しい状態か null を返す
+  function move(L, s0, d) {
+    if (s0.done) return null;
+    const i = nb(L, s0.pos, d);
+    const how = canEnter(L, s0, i, d, false);
+    if (!how) return null;
+    const s = clone(s0);
+    enter(L, s, i, d, how);
+    if (how === 3) { // 橋：交差したらそのまま直進
+      const j = nb(L, i, d), h2 = canEnter(L, s, j, d, false);
+      if (!h2 || h2 === 3) return null;
+      enter(L, s, j, d, h2);
+    }
+    let sd = -1;
+    while (!s.done) {
+      if (L.type[s.pos] === T.SLIDE) sd = L.dir[s.pos];
+      if (sd < 0) break;
+      const j = nb(L, s.pos, sd);
+      if (!canEnter(L, s, j, sd, true)) break;
+      s.b[4 * L.n + 1]++;
+      enter(L, s, j, sd, 1);
+    }
+    return s;
+  }
+
+  // ゴール後の処理（垂れる→囲み塗り）。ブロックが乗ったマスは -2
+  function finalize(L, s) {
+    const n = L.n, b = s.b, p = b.slice(n, 2 * n);
+    const fx = new Uint8Array(n); // 1: 垂れ, 2: 囲み
+    if (L.mods.drip) {
+      for (let i = 0; i < n; i++) if (b[n + i] > 0) {
+        const j = nb(L, i, 2);
+        if (j >= 0 && b[n + j] === -1 && paintable(L, s, j)) { p[j] = b[n + i]; fx[j] = 1; }
+      }
+    }
+    if (L.mods.enclose) {
+      const order = new Int32Array(n).fill(-1);
+      { let k = s.len - 1; for (let q = s.pl; q; q = q.p, k--) if (order[q.c] < 0) order[q.c] = k; }
+      const seen = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        if (seen[i] || b[i] || L.type[i] === T.WALL) continue;
+        const reg = [], st = [i]; seen[i] = 1; let edge = false, best = -1, bc = -1;
+        while (st.length) {
+          const c = st.pop(); reg.push(c);
+          const x = c % L.w, y = c / L.w | 0;
+          if (x === 0 || y === 0 || x === L.w - 1 || y === L.h - 1) edge = true;
+          for (let d = 0; d < 4; d++) {
+            const k = nb(L, c, d); if (k < 0) continue;
+            if (b[k]) { if (order[k] > best) { best = order[k]; bc = k; } continue; }
+            if (seen[k] || L.type[k] === T.WALL) continue;
+            seen[k] = 1; st.push(k);
+          }
+        }
+        if (edge || best < 0) continue;
+        const c = b[n + bc];
+        if (c > 0) for (const r of reg) if (paintable(L, s, r)) { p[r] = c; fx[r] = 2; }
+      }
+    }
+    for (let i = 0; i < n; i++) if (b[3 * n + i]) p[i] = -2;
+    return { paint: p, fx };
+  }
+
+  // 線と壁で区切られた区画（線の通っていない、壁以外のマスのつながり）
+  function regions(L, s) {
+    const n = L.n, id = new Int16Array(n).fill(-1); let k = 0;
+    for (let i = 0; i < n; i++) {
+      if (id[i] >= 0 || s.b[i] || L.type[i] === T.WALL) continue;
+      const st = [i]; id[i] = k;
+      while (st.length) { const c = st.pop(); for (let d = 0; d < 4; d++) { const j = nb(L, c, d); if (j >= 0 && id[j] < 0 && !s.b[j] && L.type[j] !== T.WALL) { id[j] = k; st.push(j); } } }
+      k++;
+    }
+    return id;
+  }
+  // 周り8マスのうち色の付いたマスの数
+  function around(L, p, i) {
+    const x = i % L.w, y = i / L.w | 0; let c = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const X = x + dx, Y = y + dy;
+      if (X >= 0 && Y >= 0 && X < L.w && Y < L.h && p[Y * L.w + X] > 0) c++;
+    }
+    return c;
+  }
+
+  function check(L, s) {
+    const f = finalize(L, s), bad = [];
+    for (let i = 0; i < L.n; i++) {
+      if (L.type[i] === T.TGT && f.paint[i] !== L.col[i]) bad.push(i);
+      if (L.type[i] === T.NUM && around(L, f.paint, i) !== L.val[i]) bad.push(i);
+    }
+    let reg = null;
+    if (L.type.some(t => t === T.MARK)) {
+      reg = regions(L, s); const seen = {};
+      for (let i = 0; i < L.n; i++) if (L.type[i] === T.MARK) (seen[reg[i]] = seen[reg[i]] || []).push(i);
+      for (const k in seen) if (seen[k].length > 1) bad.push(...seen[k]);
+    }
+    const lenBad = L.mods.steps > 0 && s.len !== L.mods.steps;
+    return { ok: s.done && bad.length === 0 && !lenBad, bad, lenBad, final: f, reg };
+  }
+
+  return { T, DX, DY, CNAME, CID, EVN, regions, around, parse, init, move, finalize, check, nb, isClosed, mix, visited, paintOf, blockAt, ev, pathArray };
+})();
+if (typeof module !== 'undefined') module.exports = ENGINE;
+
+// ステージ生成（Node とブラウザの Worker で共用）。ENGINE が先に読み込まれていること
+const GEN = ((E) => {
+  const { T } = E;
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    const f = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    f.i = n => (f() * n) | 0; f.pick = a => a[f.i(a.length)];
+    return f;
+  }
+
+  function enumerate(L, cap) {
+    const out = []; let nodes = 0, over = false; const moves = [];
+    (function rec(s) {
+      if (over) return;
+      if (++nodes > cap.nodes) { over = true; return; }
+      for (let d = 0; d < 4; d++) {
+        const t = E.move(L, s, d);
+        if (!t) continue;
+        moves.push(d);
+        if (t.done) {
+          const f = E.finalize(L, t), p = f.paint, n = L.n, b = t.b;
+          let cornerOff = 0, drip = 0, encl = 0;
+          for (let i = 0; i < n; i++) {
+            if (!b[i] && b[n + i] > 0) cornerOff++;
+            if (f.fx[i] === 1) drip++; if (f.fx[i] === 2) encl++;
+          }
+          out.push({ m: moves.join(''), p, fx: f.fx, vis: b.slice(0, n), ev: E.ev(L, t), len: t.len, cornerOff, drip, encl });
+          if (out.length > cap.paths) over = true;
+        } else rec(t);
+        moves.pop();
+        if (over) return;
+      }
+    })(E.init(L));
+    return { out, over };
+  }
+
+  const rows = (w, h, g) => Array.from({ length: h }, (_, y) => g.slice(y * w, y * w + w).join(' '));
+
+  function board(sp, r) {
+    const w = sp.w, h = sp.h, n = w * h, g = new Array(n).fill('.');
+    let guard = 0;
+    const free = () => { let i; do { i = r.i(n); if (++guard > 5000) throw new Error('full'); } while (g[i] !== '.'); return i; };
+    const s = free(); g[s] = 'S';
+    let goal, k = 0;
+    do { goal = free(); k++; } while (Math.abs(goal % w - s % w) + Math.abs((goal / w | 0) - (s / w | 0)) < (sp.minDist || 3) && k < 50);
+    g[goal] = 'G';
+    for (const c of sp.sources) g[free()] = 's' + c;
+    for (let k = 0; k < (sp.walls || 0); k++) g[free()] = '#';
+    for (let k = 0; k < (sp.gates || 0); k++) g[free()] = 'g' + r.pick(sp.gateColors);
+    for (let k = 0; k < (sp.slides || 0); k++) g[free()] = r.pick(['^', '>', 'v', '<']);
+    if (sp.toggles) { g[free()] = '*'; for (let k = 0; k < sp.toggles; k++) g[free()] = k === 0 ? 'W' : r.pick(['W', 'w']); }
+    for (let k = 0; k < (sp.blocks || 0); k++) g[free()] = 'B';
+    for (let k = 0; k < (sp.warps || 0); k++) { g[free()] = 'o' + k; g[free()] = 'o' + k; }
+    return g;
+  }
+
+  function count(def, targets, nodes) {
+    const r = enumerate(E.parse(def), { nodes, paths: 1e7 });
+    if (r.over) return { n: Infinity, sols: [] };
+    const st = (def.mods && def.mods.steps) | 0;
+    const sols = r.out.filter(x => (!st || x.len === st) && targets.every(([i, c]) => x.p[i] === c));
+    return { n: sols.length, sols };
+  }
+
+  function attempt(sp, r) {
+    let g;
+    try { g = board(sp, r); } catch (e) { return null; }
+    const def0 = { w: sp.w, h: sp.h, rows: rows(sp.w, sp.h, g), mods: sp.mods };
+    const L = E.parse(def0);
+    const en = enumerate(L, { nodes: sp.capNodes || 3e6, paths: sp.capPaths || 400000 });
+    if (en.over || en.out.length < (sp.minPaths || 30)) return null;
+    const all = en.out, ok = all.filter(x => sp.req(x));
+    if (!ok.length) return null;
+    ok.sort((a, b) => b.len + b.ev.inkChange * 2 - (a.len + a.ev.inkChange * 2));
+    const top = sp.useSteps ? ok.length : Math.max(1, Math.ceil(ok.length * 0.2));
+    for (let tryN = 0; tryN < (sp.solTries || 8); tryN++) {
+      const res = fit(sp, r, g, L, all, ok[r.i(top)]);
+      if (res) return res;
+    }
+    return null;
+  }
+
+  function fit(sp, r, g, L, all, sol) {
+    const cand = [];
+    for (let i = 0; i < L.n; i++) if (g[i] === '.' && sol.p[i] > 0) cand.push(i);
+    if (!cand.length) return null;
+    const targets = []; let M = all;
+    const mods = Object.assign({}, sp.mods);
+    if (sp.useSteps) { mods.steps = sol.len; M = M.filter(x => x.len === sol.len); }
+    for (const pred of (sp.forced || [])) {
+      const fs = cand.filter(i => pred(sol, i) && !targets.some(t => t[0] === i));
+      if (!fs.length) return null;
+      const i = r.pick(fs); targets.push([i, sol.p[i]]); M = M.filter(x => x.p[i] === sol.p[i]);
+    }
+    while (M.length > 1 && targets.length < sp.maxT) {
+      let best = null, bn = Infinity;
+      for (const i of cand) {
+        if (targets.some(t => t[0] === i)) continue;
+        const c = sol.p[i], sc = M.reduce((a, x) => a + (x.p[i] === c), 0) + r() * 0.5;
+        if (sc < bn) { bn = sc; best = i; }
+      }
+      if (best === null) break;
+      targets.push([best, sol.p[best]]); M = M.filter(x => x.p[best] === sol.p[best]);
+    }
+    if (M.length !== 1 || targets.length < (sp.minT || 2)) return null;
+    const g2 = g.slice(); for (const [i, c] of targets) g2[i] = 't' + E.CNAME[c];
+    const def = { w: sp.w, h: sp.h, rows: rows(sp.w, sp.h, g2), mods };
+    const keys = Object.keys(mods).filter(k => mods[k]).sort((a, b) => (a === 'amount') - (b === 'amount'));
+    for (const key of keys) {
+      const m2 = Object.assign({}, mods); m2[key] = (key === 'amount' || key === 'bridge' || key === 'steps') ? 0 : false;
+      const c2 = count(Object.assign({}, def, { mods: m2 }), targets, sp.checkNodes || 8e6);
+      if (c2.n === 1 && c2.sols[0].m === sol.m) return null;
+      if (key === 'amount' && c2.n <= 1) return null;
+    }
+    if (sp.blocks && !boxMatters(def, targets, sol, sp)) return null;
+    const score = Math.log(all.length) + sol.len * 0.15 - targets.length * 0.25 + r() * 0.3;
+    def.sol = sol.m;
+    return { def, score, paths: all.length, len: sol.len, targets: targets.length };
+  }
+
+  // モジュールの説明（画面でも使う）
+  const INFO = {
+    gate: ['門', '縦じまのマスは門。同じ色のインクでしか通れない。'],
+    amount: ['インク残量', '●を出てから決まったマス数でインク切れ。切れたら色は付かない。'],
+    mix: ['混色', '色を持ったまま別の●を通ると混ざる。赤＋青＝紫、赤＋黄＝橙、青＋黄＝緑。'],
+    corner: ['角塗り', '曲がると、角の内側のマスにもインクが付く。'],
+    drip: ['垂れる', 'ゴールすると、塗ったマスのインクが真下の空きマスに1つ垂れる。'],
+    encl: ['囲み塗り', 'ゴールすると、線と壁で囲んだ領域が、囲みを閉じた線の色で塗られる。'],
+    slide: ['滑る床', '三角のマスに入ると、その向きに止まるまで滑る。'],
+    switch: ['スイッチ床', 'ひし形を踏むと、ひし形の壁が開いたり閉じたりする。'],
+    push: ['押せるブロック', '線の先でブロックを1マス押せる。押した先がふさがっていたら進めない。'],
+    bridge: ['橋', '自分の線をまっすぐ横切れる（決まった回数だけ）。横切ったマスは今の色で上書き。'],
+    warp: ['ワープ', '同じ印の六角形はつながっている。片方に入ると、もう片方から同じ向きに出る。'],
+    steps: ['ちょうどN手', '線の長さ（通ったマスの数）が、ちょうど指定の数でゴールすること。'],
+    num: ['数字マス', '点の数は、ゴール後に周り8マスのうち色の付いたマスの数。数字マスは通れない。'],
+    region: ['区切り', 'ゴール後、線と壁で区切られた同じ区画に、印が2つ以上入っていないこと。印のマスは通れない。'],
+  };
+  const ORDER = ['gate', 'amount', 'mix', 'corner', 'drip', 'encl', 'slide', 'switch', 'push', 'bridge', 'warp', 'steps', 'num', 'region'];
+  const WIDE_ONLY = ['num', 'region'];
+  const P = {
+    corner: (s, i) => !s.vis[i] && s.fx[i] === 0,
+    drip: (s, i) => s.fx[i] === 1,
+    encl: (s, i) => s.fx[i] === 2,
+    mix: (s, i) => s.p[i] >= 4,
+  };
+
+  function specFrom(mods, size, r) {
+    const has = k => mods.includes(k), big = size >= 6;
+    const sp = { w: size, h: size, minDist: 3, maxT: 6, minT: 2, sources: has('mix') ? ['R', 'B', 'Y'] : ['R', 'B'],
+      walls: big ? 4 + r.i(2) : 1 + r.i(2), mods: {}, forced: [], reqs: [],
+      capNodes: big ? 160000 : 400000, capPaths: big ? 30000 : 80000, checkNodes: big ? 1200000 : 1500000 };
+    let els = 0;
+    if (has('gate')) { sp.gates = 1 + r.i(2); els += sp.gates; sp.gateColors = has('mix') && r() < 0.6 ? ['P', 'O', 'G'] : sp.sources; sp.reqs.push(x => x.ev.gate >= 1); }
+    if (has('amount')) sp.mods.amount = big ? 3 + r.i(2) : 3;
+    if (has('mix')) { sp.mods.mix = true; sp.reqs.push(x => x.ev.mixed >= 1); sp.forced.push(P.mix); }
+    if (has('corner')) { sp.mods.corner = true; sp.reqs.push(x => x.cornerOff >= 1); sp.forced.push(P.corner); }
+    if (has('drip')) { sp.mods.drip = true; sp.reqs.push(x => x.drip >= 1); sp.forced.push(P.drip); }
+    if (has('encl')) { sp.mods.enclose = true; sp.reqs.push(x => x.encl >= 1); sp.forced.push(P.encl); }
+    if (has('slide')) { sp.slides = big ? 3 : 2; els += sp.slides; sp.reqs.push(x => x.ev.slide >= 2); }
+    if (has('switch')) { sp.toggles = big ? 3 : 2; els += sp.toggles + 1; sp.reqs.push(x => x.ev.togOpen >= 1); }
+    if (has('push')) { sp.blocks = 1 + r.i(2); els += sp.blocks; sp.reqs.push(x => x.ev.push >= sp.blocks); }
+    if (has('bridge')) { sp.mods.bridge = 1; sp.reqs.push(x => x.ev.cross >= 1); }
+    if (has('warp')) { sp.warps = 1 + (big ? r.i(2) : 0); els += sp.warps * 2; sp.reqs.push(x => x.ev.warp >= 1); }
+    if (has('steps')) sp.useSteps = true;
+    sp.walls = Math.max(big ? 1 : 0, sp.walls - Math.floor(els / 3));
+    if (sp.forced.length > 2) sp.maxT = 7;
+    sp.req = x => sp.reqs.every(f => f(x));
+    return sp;
+  }
+
+  // mods: モジュール名の配列。onProgress(試行数)
+  function generate(mods, size, seed, opt = {}) {
+    const r = rng(seed);
+    const maxA = opt.maxAttempts || (size >= 6 ? 2500 : 5000), extra = opt.extra || 30;
+    let best = null, firstAt = -1, firstT = 0;
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    for (let a = 1; a <= maxA; a++) {
+      if (best && now() - firstT > (opt.polish || 1500)) break;
+      const sp = specFrom(mods, size, r);
+      const res = attempt(sp, r);
+      if (res && (!best || res.score > best.score)) best = res;
+      if (best && firstAt < 0) { firstAt = a; firstT = now(); }
+      if (best && a - firstAt >= extra) break;
+      if (opt.onProgress && a % 10 === 0) opt.onProgress(a, !!best);
+    }
+    return best ? best.def : null;
+  }
+
+  function boxWallVariants(def) {
+    const out = [];
+    def.rows.forEach((row, y) => row.split(' ').forEach((tk, x) => {
+      if (tk !== 'B') return;
+      const rows2 = def.rows.map((r2, yy) => yy !== y ? r2 : r2.split(' ').map((t2, xx) => xx === x ? '#' : t2).join(' '));
+      out.push(Object.assign({}, def, { rows: rows2 }));
+    }));
+    return out;
+  }
+  // 箱が意味を持っているか（標準の盤・全列挙で判定）
+  //  1) 箱が動かない壁なら解けない  2) 押した箱が消えるなら答えが変わる
+  function boxMatters(def, targets, sol, sp) {
+    const nodes = sp.checkNodes || 8e6;
+    // 箱を1個ずつ壁に置き換えて、どれか1個でも解けてしまったら、その箱は飾り
+    for (const v of boxWallVariants(def)) if (count(v, targets, nodes).n !== 0) return false;
+    const gone = count(Object.assign({}, def, { mods: Object.assign({}, def.mods, { pushMode: 2 }) }), targets, nodes);
+    if (gone.n === 1 && gone.sols[0].m === sol.m) return false;
+    return true;
+  }
+
+  // ---------- 広い盤：ソルバー（枝刈りつき深さ優先） ----------
+  function prepare(L) {
+    if (L._prep) return L._prep;
+    const tg = [], nums = [];
+    for (let i = 0; i < L.n; i++) { if (L.type[i] === T.TGT) tg.push(i); if (L.type[i] === T.NUM) nums.push(i); }
+    const off = L.mods.corner || L.mods.drip || L.mods.enclose;
+    const hasBlock = L.blocks.some(x => x);
+    const nb8 = nums.map(i => { const x = i % L.w, y = i / L.w | 0, a = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < L.w && Y < L.h) a.push(Y * L.w + X); } return a; });
+    return (L._prep = { tg, nums, nb8, off, hasBlock });
+  }
+  function reach(L, s) {
+    const n = L.n, b = s.b, seen = new Uint8Array(n), q = [s.pos], br = s.cross < L.mods.bridge;
+    seen[s.pos] = 1;
+    while (q.length) {
+      const c = q.pop();
+      for (let d = 0; d < 4; d++) {
+        const j = L.nbt[c * 4 + d]; if (j < 0 || seen[j]) continue;
+        const t = L.type[j];
+        if (t === T.WALL || t === T.NUM || t === T.MARK) continue;
+        if (b[j] && !(br && (t === T.EMPTY || t === T.TGT))) continue;
+        seen[j] = 1; q.push(j);
+        if (t === T.WARP) { const p = L.pair[j]; if (!seen[p] && !b[p]) { seen[p] = 1; q.push(p); } }
+      }
+    }
+    return seen;
+  }
+  function prune(L, s) {
+    const P = prepare(L), n = L.n, b = s.b, seen = reach(L, s);
+    if (!seen[L.goal]) return true;
+    if (L.mods.steps) {
+      const rem = L.mods.steps - s.len; if (rem <= 0) return true;
+      if (!L.hasWarp) {
+        const dist = Math.abs(s.pos % L.w - L.goal % L.w) + Math.abs((s.pos / L.w | 0) - (L.goal / L.w | 0));
+        if (dist > rem || ((rem - dist) & 1)) return true;
+      }
+    }
+    const brLeft = s.cross < L.mods.bridge;
+    if (!P.off && !brLeft) for (const i of P.tg) { if (b[i] ? b[n + i] !== L.col[i] : !seen[i]) return true; }
+    if (!P.hasBlock && !brLeft) for (let k = 0; k < P.nums.length; k++) {
+      let c = 0; for (const j of P.nb8[k]) if (b[n + j] > 0) c++;
+      if (c > L.val[P.nums[k]]) return true;
+    }
+    return false;
+  }
+  // skip: この手順の解は数えない（別解探し用）
+  function solve(L, s0, budget, order, skip) {
+    let nodes = 0, found = null; const dirs = [];
+    (function rec(s) {
+      if (found || nodes > budget) return; nodes++;
+      for (const k of order) {
+        const t = E.move(L, s, k); if (!t) continue;
+        dirs.push(k);
+        if (t.done) { if (E.check(L, t).ok && (!skip || dirs.join('') !== skip)) { found = dirs.slice(); return; } }
+        else if (!prune(L, t)) rec(t);
+        dirs.pop();
+        if (found || nodes > budget) return;
+      }
+    })(s0);
+    return { found, nodes };
+  }
+
+  // 乱択で別解を探す（再出発つき）
+  function altSearch(L, r, skip, tries, budget) {
+    for (let t = 0; t < tries; t++) {
+      let nodes = 0, found = null; const dirs = [];
+      (function rec(s) {
+        if (found || nodes > budget) return; nodes++;
+        const order = [0, 1, 2, 3];
+        for (let i = 3; i > 0; i--) { const j = r.i(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+        for (const k of order) {
+          const u = E.move(L, s, k); if (!u) continue;
+          dirs.push(k);
+          if (u.done) { if (E.check(L, u).ok && dirs.join('') !== skip) { found = dirs.slice(); return; } }
+          else if (!prune(L, u)) rec(u);
+          dirs.pop();
+          if (found || nodes > budget) return;
+        }
+      })(E.init(L));
+      if (found) return found;
+    }
+    return null;
+  }
+
+  // ---------- 広い盤：先に答えの線を作ってから手がかりを置く ----------
+  function randomPath(L, r, minLen, req, budget) {
+    let nodes = 0, best = null; const dirs = [];
+    (function rec(s) {
+      if (best || nodes > budget) return; nodes++;
+      const order = [0, 1, 2, 3];
+      for (let i = 3; i > 0; i--) { const j = r.i(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+      for (const k of order) {
+        const t = E.move(L, s, k); if (!t) continue;
+        dirs.push(k);
+        if (t.done) { if (t.len >= minLen && req(feat(L, t))) { best = { s: t, dirs: dirs.slice() }; return; } }
+        else if (!prune(L, t)) rec(t);
+        dirs.pop();
+        if (best || nodes > budget) return;
+      }
+    })(E.init(L));
+    return best;
+  }
+  function feat(L, t) {
+    const f = E.finalize(L, t), n = L.n, b = t.b; let cornerOff = 0, drip = 0, encl = 0;
+    for (let i = 0; i < n; i++) { if (!b[i] && b[n + i] > 0) cornerOff++; if (f.fx[i] === 1) drip++; if (f.fx[i] === 2) encl++; }
+    return { p: f.paint, fx: f.fx, vis: b.slice(0, n), ev: E.ev(L, t), len: t.len, cornerOff, drip, encl };
+  }
+  function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = r.i(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function specWide(mods, size, r) {
+    const has = k => mods.includes(k), big = size >= 8, n = size * size;
+    const sp = { w: size, h: size, minDist: 4, sources: big && r() < 0.5 ? ['R', 'B', 'Y', r.pick(['R', 'B', 'Y'])] : ['R', 'B', 'Y'],
+      walls: big ? 6 + r.i(3) : 4 + r.i(3), mods: {}, forced: [], reqs: [x => x.ev.inkChange >= 3], minLen: Math.round(n * 0.45) };
+    let els = 0;
+    if (has('gate')) { sp.gates = 2 + r.i(2); els += sp.gates; sp.gateColors = has('mix') && r() < 0.6 ? ['P', 'O', 'G'] : sp.sources; sp.reqs.push(x => x.ev.gate >= 1); }
+    if (has('amount')) sp.mods.amount = 4 + r.i(2);
+    if (has('mix')) { sp.mods.mix = true; sp.reqs.push(x => x.ev.mixed >= 1); sp.forced.push(P.mix); }
+    if (has('corner')) { sp.mods.corner = true; sp.reqs.push(x => x.cornerOff >= 2); sp.forced.push(P.corner); }
+    if (has('drip')) { sp.mods.drip = true; sp.reqs.push(x => x.drip >= 2); sp.forced.push(P.drip); }
+    if (has('encl')) { sp.mods.enclose = true; sp.reqs.push(x => x.encl >= 1); sp.forced.push(P.encl); }
+    if (has('slide')) { sp.slides = 3 + r.i(2); els += sp.slides; sp.reqs.push(x => x.ev.slide >= 2); }
+    if (has('switch')) { sp.toggles = 3 + r.i(2); els += sp.toggles + 1; sp.reqs.push(x => x.ev.togOpen >= 1); }
+    if (has('push')) { sp.blocks = 2 + r.i(2); els += sp.blocks; sp.reqs.push(x => x.ev.push >= sp.blocks); }
+    if (has('bridge')) { sp.mods.bridge = big ? 2 : 1; sp.reqs.push(x => x.ev.cross >= 1); }
+    if (has('warp')) { sp.warps = 2; els += 4; sp.reqs.push(x => x.ev.warp >= 1); }
+    if (has('steps')) sp.useSteps = true;
+    sp.nT = (big ? 6 : 5) + r.i(3);
+    if (has('num')) { sp.nums = 4 + r.i(3); sp.nT = Math.max(sp.forced.length, 1 + r.i(3)); }
+    if (has('region')) sp.marks = 4 + r.i(2);
+    sp.walls = Math.max(2, sp.walls - Math.floor(els / 3));
+    sp.req = x => sp.reqs.every(f => f(x));
+    return sp;
+  }
+
+  function attemptWide(sp, r, opt) {
+    let g; try { g = board(sp, r); } catch (e) { return null; }
+    const L = E.parse({ w: sp.w, h: sp.h, rows: rows(sp.w, sp.h, g), mods: sp.mods });
+    const sol = randomPath(L, r, sp.minLen, sp.req, 6000);
+    if (!sol) return null;
+    const F = feat(L, sol.s), n = L.n, solStr = sol.dirs.join('');
+    const reg = E.regions(L, sol.s), markReg = new Set();
+    const g2 = g.slice();
+    const putT = i => { g2[i] = 't' + E.CNAME[F.p[i]]; };
+    const putN = i => { g2[i] = 'n' + E.around(L, F.p, i); };
+    const putX = i => { g2[i] = 'x'; markReg.add(reg[i]); };
+    const isT = i => g2[i] === '.' && F.p[i] > 0;
+    const isBlank = i => g2[i] === '.' && F.p[i] === -1 && !F.vis[i];
+    // 最初の手がかり（少なめ）
+    const all = shuffle([...Array(n).keys()], r);
+    for (const pred of sp.forced) { const i = all.find(i => isT(i) && pred(F, i)); if (i === undefined) return null; putT(i); }
+    let k0 = sp.nums ? 1 : 3; const seenC = new Set();
+    for (const i of all) { if (k0 <= 0) break; if (isT(i) && !seenC.has(F.p[i])) { putT(i); seenC.add(F.p[i]); k0--; } }
+    for (const i of all) { if (k0 <= 0) break; if (isT(i)) { putT(i); k0--; } }
+    if (sp.nums) { let k = 2; for (const i of all) { if (k <= 0) break; if (isBlank(i) && E.around(L, F.p, i) > 0) { putN(i); k--; } } }
+    if (sp.marks) { let k = 2; for (const i of all) { if (k <= 0) break; if (isBlank(i) && !markReg.has(reg[i])) { putX(i); k--; } } if (markReg.size < 2) return null; }
+    const mods = Object.assign({}, sp.mods);
+    if (sp.useSteps) mods.steps = sol.s.len;
+    const build = () => ({ w: sp.w, h: sp.h, rows: rows(sp.w, sp.h, g2), mods, sol: solStr, wide: true });
+    // 別解が見つかる限り、その別解を潰す手がかりを足す
+    const orders = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
+    let closed = false;
+    for (let it = 0; it < (opt.maxClues || 30); it++) {
+      const L2 = E.parse(build());
+      const alt = solve(L2, E.init(L2), opt.altNodes || 6000, orders[it % 4], solStr).found || altSearch(L2, r, solStr, opt.altTries || 10, 2000);
+      if (!alt) { closed = true; break; }
+      let st = E.init(L2); for (const d of alt) st = E.move(L2, st, d);
+      const A = E.finalize(L2, st).paint, av = st.b;
+      const oT = [], oN = [], oX = [];
+      for (let i = 0; i < n; i++) {
+        if (isT(i) && A[i] !== F.p[i]) oT.push(i);
+        if (sp.nums && isBlank(i) && (av[i] || E.around(L, A, i) !== E.around(L, F.p, i))) oN.push(i);
+        if (sp.marks && isBlank(i) && av[i] && !markReg.has(reg[i])) oX.push(i);
+      }
+      const kinds = [oT, oN, oX].filter(a => a.length);
+      if (!kinds.length) return null;
+      const pickK = (oN.length || oX.length) && r() < 0.6 ? kinds.filter(a => a !== oT) : kinds;
+      const arr = r.pick(pickK.length ? pickK : kinds);
+      // 目標は、今まで少ない色を優先
+      let i = r.pick(arr);
+      if (arr === oT) { const cnt = {}; for (const t of g2) if (t[0] === 't') cnt[t[1]] = (cnt[t[1]] || 0) + 1; arr.sort((a, b) => (cnt[E.CNAME[F.p[a]]] || 0) - (cnt[E.CNAME[F.p[b]]] || 0)); i = arr[r.i(Math.min(3, arr.length))]; }
+      if (arr === oT) putT(i); else if (arr === oN) putN(i); else putX(i);
+    }
+    if (!closed) return null;
+    const def = build(), L2 = E.parse(def);
+    let s = E.init(L2); for (const d of sol.dirs) { s = E.move(L2, s, d); if (!s) return null; }
+    if (!E.check(L2, s).ok) return null;
+    // 手がかりが少なすぎるときは目標を足して密度をそろえる
+    let clues = g2.filter((t, i) => t !== g[i]).length;
+    for (const i of all) { if (clues >= Math.round(n * 0.14)) break; if (isT(i)) { putT(i); clues++; } }
+    const def2 = build(), L3 = E.parse(def2);
+    // ほぼ考えずに解ける盤は捨てる
+    for (const order of orders.slice(0, 2)) if (solve(L3, E.init(L3), opt.easyNodes || 400, order).found) return null;
+    if (sp.blocks && !boxMattersWide(def2, solStr, r)) return null;
+    return def2;
+  }
+
+  // 広い盤版（探索で近似）：箱を壁にすると解が見つからない／押した箱が消えると通常では成り立たない別解が出る
+  function boxMattersWide(def, solStr, r) {
+    for (const v of boxWallVariants(def)) {
+      const Lw = E.parse(v);
+      if (solve(Lw, E.init(Lw), 15000, [0, 1, 2, 3]).found || altSearch(Lw, r, '', 4, 2500)) return false;
+    }
+    const Lg = E.parse(Object.assign({}, def, { mods: Object.assign({}, def.mods, { pushMode: 2 }) }));
+    const L0 = E.parse(def);
+    const okNormal = a => { let s = E.init(L0); for (const d of a) { s = E.move(L0, s, d); if (!s) return false; } return E.check(L0, s).ok; };
+    const tries = [solve(Lg, E.init(Lg), 20000, [0, 1, 2, 3], solStr).found, solve(Lg, E.init(Lg), 20000, [2, 3, 0, 1], solStr).found];
+    for (let k = 0; k < 6; k++) tries.push(altSearch(Lg, r, solStr, 1, 2500));
+    return tries.some(a => a && !okNormal(a));
+  }
+
+  function generateWide(mods, size, seed, opt = {}) {
+    const r = rng(seed), maxA = opt.maxAttempts || 400;
+    for (let a = 1; a <= maxA; a++) {
+      const d = attemptWide(specWide(mods, size, r), r, opt);
+      if (d) return d;
+      if (opt.onProgress && a % 5 === 0) opt.onProgress(a);
+    }
+    return null;
+  }
+
+  return { rng, enumerate, attempt, generate, specFrom, INFO, ORDER, WIDE_ONLY, P, solve, generateWide, prepare };
+})(typeof ENGINE !== 'undefined' ? ENGINE : require('./engine.js'));
+if (typeof module !== 'undefined') module.exports = GEN;
+
+</script>
+<script>
+{
+const TUT = [{"w":5,"h":5,"rows":[". . . . .","tR . . tR .","# . tR S .","# . . . .","# G sR . tR"],"mods":{},"name":"はじめの一筆","id":"core1","sol":"23211000303332112322","desc":"スタートからゴールまで一本の線を引く。●を通るとインクがその色になる。□は同じ色で通ること。"},{"w":5,"h":5,"rows":["# tB . . sB","# . . tB .",". . . sR .",". G . . tR","tB . . . S"],"mods":{},"name":"二色","id":"core2","sol":"3300121000323032232210","desc":"インクは最後に通った●の色。どの順で回るかがすべて。"},{"w":5,"h":5,"rows":[". . sB gR #",". . sR . gR",". . . S .",". . tR . .","tB . . . G"],"mods":{},"name":"門","id":"gate","sol":"30322111003033322221111","desc":"縦じまのマスは門。同じ色のインクでしか通れない。"},{"w":5,"h":5,"rows":["# # tR . .",". . . . sR",". . sB . G","tB tB S . .",". . . . ."],"mods":{"amount":3},"name":"インク残量","id":"amount","sol":"1001033223232111100","desc":"●を出てから3マスでインク切れ。切れたら色は付かない。"},{"w":5,"h":5,"rows":["# . . . .","tR . sR . .",". . . S .","sB . . . sY",". tO . . G"],"mods":{"mix":true},"name":"混色","id":"mix","sol":"032330101112223332111","desc":"色を持ったまま別の●を通ると混ざる。赤＋青＝紫、赤＋黄＝橙、青＋黄＝緑。"},{"w":5,"h":5,"rows":["S . . . .","tR . tR tB .",". . sR . sB",". . . . tR","# # G . ."],"mods":{"corner":true},"name":"角塗り","id":"corner","sol":"11112233303221111233","desc":"曲がると、角の内側のマスにもインクが付く。線が通らない□も塗れる。"},{"w":5,"h":5,"rows":[". . . . .",". . sB G .",". . . . sR","tB . . . .","S . # # tR"],"mods":{"drip":true},"name":"垂れる","id":"drip","sol":"10100323001111222300","desc":"ゴールすると、塗ったマスのインクが真下の空きマスに1つ垂れる。"},{"w":5,"h":5,"rows":[". . . . tR",". sB . tR .",". . . G .","sR tB . . tR","# # . . S"],"mods":{"enclose":true},"name":"囲み塗り","id":"encl","sol":"330003223000111122230","desc":"ゴールすると、線と壁で囲んだ領域が、囲みを閉じた線の色で塗られる。"},{"w":5,"h":5,"rows":["# G . . tB","sB . > . .","tR . < sR .","S . tR . .","# v . . ."],"mods":{},"name":"滑る床","id":"slide","sol":"121110032300110333","desc":"三角のマスに入ると、その向きに止まるまで滑る。"},{"w":5,"h":5,"rows":["tR . . W #",". . . . *","w G . . w","tB . . . S",". . sB sR ."],"mods":{},"name":"スイッチ床","id":"switch","sol":"2300103033321122233010","desc":"ひし形を踏むと、ひし形の壁が開いたり閉じたりする。"},{"w":5,"h":5,"rows":["# tR . G .",". B . . tB",". tR . . B","tR . sR sB .",". . . . S"],"mods":{},"sol":"301003232233010301011","name":"押せるブロック","id":"push","desc":"線の先でブロックを1マス押せる。押した先がふさがっていたら進めない。"},{"w":5,"h":5,"rows":["# . tR S .","# . . . sR","tR . sB . tR",". . . . .","G . . . tB"],"mods":{"bridge":1},"sol":"1223030322230121123333","name":"橋","id":"bridge","desc":"自分の線をまっすぐ1回だけ横切れる。横切ったマスは今の色で上書き。"},{"w":5,"h":5,"rows":["o0 . . G tR","# S sB . .",". . . . .","sR . . . .","o0 . tB tR ."],"mods":{},"sol":"103311033011122100003","name":"ワープ","id":"warp","desc":"同じ印の六角形はつながっている。片方に入ると、もう片方から同じ向きに出る。"},{"w":5,"h":5,"rows":["G . . sB #","tB . . . S",". . tR . .",". . sR tR .","# . . . ."],"mods":{"steps":18},"sol":"22233010301033230","name":"ちょうどN手","id":"steps","desc":"線の長さ（通ったマスの数）が、ちょうど指定の数でゴールすること。"},{"w":6,"h":6,"rows":["tB sB . . # S",". . . . sY .",". . sR gG . #",". . . tO # #",". . . gO . .",". . . . G ."],"mods":{"mix":true,"amount":3},"name":"門＋混色＋残量","id":"c1","sol":"233322123300003222221111","desc":"混ぜた色でしか開かない門まで、インクがもつか。"},{"w":6,"h":6,"rows":["# . * sB # .","tR W . . . #",". G . # S .",". w . . . W",". sR . . . .",". . tR . # tB"],"mods":{"corner":true,"drip":true},"name":"角塗り＋垂れる＋スイッチ","id":"c2","sol":"03032221112333323000012","desc":"角と垂れで線の外を塗りつつ、スイッチで道を開ける。"},{"w":6,"h":6,"rows":["sR . # . # .",". . . B . #","v . G . . S","< . tB . # .",". sB W * tR w",". . . . > ."],"mods":{},"sol":"33033032222111103333010","name":"滑る＋押す＋スイッチ","id":"c3","desc":"押したブロックで滑りを止め、スイッチで道を作り変える。"},{"w":6,"h":6,"rows":["tG . . # . #",". . . . sB S","# . gY . . .",". . tY sY . .","tG . tR G . sR","# . . . . ."],"mods":{"mix":true,"enclose":true},"name":"混色＋囲み＋門","id":"c4","sol":"22333011033033212232121111033","desc":"囲みを閉じる瞬間の色が、領域全体の色になる。"},{"w":6,"h":6,"rows":[". . sR tR . .",". G # B . .",". . . . # .",". . . . S sB",". # . tB . .","# . B . . tB"],"mods":{"amount":3,"corner":true},"sol":"123233003300011122330","name":"残量＋角塗り＋押す","id":"c5","desc":"インクが切れる前に曲がる。ブロックは角塗りの邪魔にも足場にもなる。"},{"w":6,"h":6,"rows":["v . G tR v #","v . . . . .","gB sR gB tR . .",". S . # . .",". sB . tR . .","# tR . . . #"],"mods":{"drip":true},"name":"垂れる＋滑る＋門","id":"c6","sol":"0011013032303000011","desc":"滑りながら塗った列が、まとめて下に垂れる。"},{"w":6,"h":6,"rows":[". # . * # .",". G . . tO .",". gO . sY . tR","tB tO . S . sR",". w . . sB #",". . . W . ."],"mods":{"mix":true,"corner":true},"name":"四重奏","id":"c7","sol":"11033003223212112333300001","desc":"混色・門・スイッチ・角塗り。全部を同時に読む。"},{"w":6,"h":6,"rows":[". # sR . . .",". # . . tR .","tB . . . S .","G . . . . .",". . tR tR sB .",". # # tB . ."],"mods":{"bridge":1,"corner":true,"enclose":true},"sol":"100333212322112100333032","name":"橋＋角塗り＋囲み","id":"c8","desc":"横切って作った輪が囲みになる。角の色も忘れずに。"},{"w":6,"h":6,"rows":["# . . . . .","G . tR tB tR .","o0 tR . sR . .",". . tB . tB o0",". . . . sB .","# . # # S ."],"mods":{"bridge":1,"steps":30},"sol":"103032303230000332103322303","name":"ワープ＋N手＋橋","id":"c9","desc":"ワープは入口と出口の2マスとも数える。橋で横切ったマスは2回数える。"},{"w":7,"h":7,"rows":[". tB . . . # n2","sB . n5 . . . .","S . . n5 . . .",". . . . tB . .",". # sR . . sY .","# . . . . tR .","# tR . . G . ."],"mods":{},"sol":"01011211122332303223211011012233","wide":true,"id":"num","name":"数字マス","desc":"点の数は、ゴール後に周り8マスのうち色の付いたマスの数。数字マスは通れない。"},{"w":7,"h":7,"rows":[". . sR . . . .","tB . G x . . .","tB . . . # x tY","tB . . . sB . sY","x . . S . . .","# # . . . . .",". . . . # . ."],"mods":{},"sol":"10330303221212210111030100303332","wide":true,"id":"region","name":"区切り","desc":"ゴール後、線と壁で区切られた同じ区画に、印が2つ以上入っていないこと。印のマスは通れない。"},{"w":8,"h":8,"rows":["# . . G . # . x",". . . tY sY . . .",". . . tY sY . . .","# . . # . . . sB","x # tR . . . # n2",". sR . . . n3 # .","# . . . . n1 . .",". . . S . . . x"],"mods":{"corner":true},"sol":"03230011010111033032303230011","wide":true,"id":"c10","name":"数字＋区切り＋角塗り","desc":"角で塗ったマスも数字に数える。区画を分けつつ、数を合わせる。"}];
+const E = ENGINE, T = E.T, INFO = GEN.INFO, ORDER = GEN.ORDER, WIDE_ONLY = GEN.WIDE_ONLY;
+const COL = ['var(--none)', 'var(--R)', 'var(--B)', 'var(--Y)', 'var(--P)', 'var(--O)', 'var(--G)'];
+const CJP = ['なし', '赤', '青', '黄', '紫', '橙', '緑'];
+const TGROUPS = [['基本', ['core1', 'core2']], ['モジュール', ['gate', 'amount', 'mix', 'corner', 'drip', 'encl', 'slide', 'switch', 'push', 'bridge', 'warp', 'steps']], ['組み合わせ', ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9']], ['広い盤', ['num', 'region', 'c10']]];
+const $ = id => document.getElementById(id);
+const U = 100;
+
+const W = 'var(--ink)', SW = 'stroke-width="7"';
+const STAR = sz => { const o = 50 - sz / 2; return `<rect x="${o}" y="${o}" width="${sz}" height="${sz}" fill="var(--ink)"/><rect x="${o}" y="${o}" width="${sz}" height="${sz}" fill="var(--ink)" transform="rotate(45 50 50)"/>`; };
+const ICON = {
+  src: '<circle cx="50" cy="50" r="24" fill="var(--R)"/>',
+  tgt: '<rect x="22" y="22" width="56" height="56" fill="none" stroke="var(--B)" stroke-width="7"/>',
+  gate: '<path d="M30 20V80M50 20V80M70 20V80" stroke="var(--R)" stroke-width="7"/>',
+  amount: '<rect x="12" y="42" width="16" height="16" fill="var(--ink)"/><rect x="42" y="42" width="16" height="16" fill="var(--ink)"/><rect x="73" y="43" width="14" height="14" fill="none" stroke="var(--ink)" stroke-width="5"/>',
+  mix: '<circle cx="38" cy="50" r="22" fill="var(--R)"/><circle cx="62" cy="50" r="22" fill="var(--B)"/><path d="M50 31.5a22 22 0 0 1 0 37a22 22 0 0 1 0-37z" fill="var(--P)"/>',
+  corner: '<path d="M22 84V22H84" fill="none" stroke="var(--ink)" stroke-width="7"/><rect x="38" y="38" width="28" height="28" fill="var(--B)"/>',
+  drip: '<rect x="30" y="14" width="40" height="30" fill="var(--R)"/><circle cx="50" cy="72" r="11" fill="var(--R)"/>',
+  encl: '<rect x="16" y="16" width="68" height="68" fill="none" stroke="var(--ink)" stroke-width="7"/><rect x="36" y="36" width="28" height="28" fill="var(--Y)"/>',
+  slide: '<path d="M50 22 78 74H22z" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"/>',
+  switch: '<path d="M50 18 82 50 50 82 18 50z" fill="none" stroke="var(--ink)" stroke-width="7"/>',
+  tog: '<rect x="8" y="8" width="84" height="84" fill="var(--line)"/><path d="M50 32 68 50 50 68 32 50z" fill="var(--ink)"/>',
+  push: '<rect x="22" y="22" width="56" height="56" fill="var(--block)"/>',
+  bridge: '<path d="M50 12V88" stroke="var(--ink)" stroke-width="7"/><path d="M12 50H36M64 50H88" stroke="var(--B)" stroke-width="7"/>',
+  warp: '<path d="M50 16 79 33V67L50 84 21 67V33Z" fill="none" stroke="var(--ink)" stroke-width="7"/><circle cx="50" cy="50" r="8" fill="var(--ink)"/>',
+  steps: '<rect x="10" y="44" width="12" height="12" fill="var(--ink)"/><rect x="30" y="44" width="12" height="12" fill="var(--ink)"/><rect x="50" y="44" width="12" height="12" fill="var(--ink)"/><path d="M76 30V70" stroke="var(--ink)" stroke-width="7"/>',
+  num: '<circle cx="30" cy="30" r="8" fill="var(--ink)"/><circle cx="70" cy="30" r="8" fill="var(--ink)"/><circle cx="50" cy="50" r="8" fill="var(--ink)"/><circle cx="30" cy="70" r="7" fill="none" stroke="var(--ink)" stroke-width="4"/><circle cx="70" cy="70" r="7" fill="none" stroke="var(--ink)" stroke-width="4"/>',
+  region: STAR(40),
+  start: '<circle cx="50" cy="50" r="18" fill="none" stroke="var(--ink)" stroke-width="7"/>',
+  goal: '<rect x="24" y="24" width="52" height="52" fill="none" stroke="var(--ink)" stroke-width="7"/><rect x="43" y="43" width="14" height="14" fill="var(--ink)"/>',
+  wallkey: '<rect x="12" y="12" width="76" height="76" fill="none" stroke="var(--dim)" stroke-width="4" stroke-dasharray="8 8"/>',
+  togkey: '<rect x="8" y="8" width="84" height="84" fill="var(--line)"/><path d="M50 32 68 50 50 68 32 50z" fill="var(--ink)"/>',
+};
+const WMARK = ['<circle cx="50" cy="50" r="7" fill="var(--ink)"/>', '<rect x="43" y="43" width="14" height="14" fill="var(--ink)"/>', '<path d="M50 41 59 57H41z" fill="var(--ink)"/>'];
+const DOTS = (() => { const a = 32, b = 50, c = 68; return {
+  1: [[b, b]], 2: [[a, a], [c, c]], 3: [[a, a], [b, b], [c, c]], 4: [[a, a], [c, a], [a, c], [c, c]], 5: [[a, a], [c, a], [b, b], [a, c], [c, c]],
+  6: [[a, a], [c, a], [a, b], [c, b], [a, c], [c, c]], 7: [[a, a], [c, a], [a, b], [b, b], [c, b], [a, c], [c, c]], 8: [[a, a], [b, a], [c, a], [a, b], [c, b], [a, c], [b, c], [c, c]] }; })();
+const icon = k => `<svg viewBox="0 0 100 100" aria-hidden="true">${ICON[k]}</svg>`;
+
+// 保存
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ink1-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ink1-' + k, JSON.stringify(v)); } catch (e) {} },
+};
+let wide = store.get('wide', 0), cleared = store.get('cleared', {}), normClears = store.get('norm', 0), cusSel = store.get('cus', { mods: ['bridge', 'corner', 'gate'], size: 5 });
+
+function modsOf(d) {
+  const L = E.parse(d), has = t => L.type.some(x => x === t), out = [];
+  if (has(T.GATE)) out.push('gate');
+  if (L.mods.amount) out.push('amount');
+  if (L.mods.mix) out.push('mix');
+  if (L.mods.corner) out.push('corner');
+  if (L.mods.drip) out.push('drip');
+  if (L.mods.enclose) out.push('encl');
+  if (has(T.SLIDE)) out.push('slide');
+  if (has(T.SWITCH)) out.push('switch');
+  if (L.blocks.some(x => x)) out.push('push');
+  if (L.mods.bridge) out.push('bridge');
+  if (has(T.WARP)) out.push('warp');
+  if (L.mods.steps) out.push('steps');
+  if (has(T.NUM)) out.push('num');
+  if (has(T.MARK)) out.push('region');
+  return out;
+}
+
+// ---------- 画面切り替え ----------
+let screen = 'title';
+function show(id) {
+  screen = id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  if (id === 'title') renderTitle();
+  if (id === 'tut') renderTut();
+  if (id === 'cus') renderCus();
+  snap();
+}
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => {
+  if (b.id === 'pback') show(mode === 'tut' ? 'tut' : mode === 'cus' ? 'cus' : 'title'); else show('title');
+}));
+
+// ---------- 盤面の描画 ----------
+function boardSVG(L, s, opt = {}) {
+  const w = L.w, n = L.n, res = s.done ? E.check(L, s) : null;
+  const paint = res ? res.final.paint : s.b.slice(n, 2 * n);
+  const P = [];
+  const at = (i, inner) => P.push(`<g transform="translate(${(i % w) * U} ${(i / w | 0) * U})">${inner}</g>`);
+  // マス目と塗り
+  for (let i = 0; i < n; i++) {
+    const t = L.type[i];
+    if (t === T.WALL) continue;
+    let m = t === T.TOG && E.isClosed(L, s, i) ? '<rect x="6" y="6" width="88" height="88" fill="var(--line)"/>' : '<rect x="6" y="6" width="88" height="88" fill="none" stroke="var(--grid)" stroke-width="3"/>';
+    if (paint[i] > 0) m += `<rect x="30" y="30" width="40" height="40" fill="${COL[paint[i]]}"/>`;
+    at(i, m);
+  }
+  // 記号
+  for (let i = 0; i < n; i++) {
+    const t = L.type[i], c = L.col[i];
+    let m = '';
+    if (t === T.START) m = '<circle cx="50" cy="50" r="15" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>';
+    else if (t === T.GOAL) m = '<rect x="24" y="24" width="52" height="52" fill="none" stroke="var(--ink)" stroke-width="4"/><rect x="42" y="42" width="16" height="16" fill="var(--ink)"/>';
+    else if (t === T.SRC) m = `<circle cx="50" cy="50" r="19" fill="${COL[c]}"/>`;
+    else if (t === T.TGT) m = `<rect x="22" y="22" width="56" height="56" fill="none" stroke="${COL[c]}" stroke-width="4"/>`;
+    else if (t === T.GATE) m = `<path d="M32 22V78M50 22V78M68 22V78" stroke="${COL[c]}" stroke-width="4"/>`;
+    else if (t === T.SLIDE) m = `<path d="M50 28 70 66H30z" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round" transform="rotate(${L.dir[i] * 90} 50 50)"/>`;
+    else if (t === T.SWITCH) m = `<path d="M50 26 74 50 50 74 26 50z" fill="${s.tog ? 'var(--ink)' : 'none'}" stroke="var(--ink)" stroke-width="4"/>`;
+    else if (t === T.TOG) m = E.isClosed(L, s, i) ? '<path d="M50 38 62 50 50 62 38 50z" fill="var(--ink)"/>' : '<path d="M50 38 62 50 50 62 38 50z" fill="none" stroke="var(--dim)" stroke-width="3"/>';
+    else if (t === T.WARP) m = '<path d="M50 22 74 36V64L50 78 26 64V36Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/>' + WMARK[L.val[i] % WMARK.length];
+    else if (t === T.NUM) {
+      let k = 0; const x0 = i % w, y0 = i / w | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x0 + dx, Y = y0 + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < w && Y < L.h && paint[Y * w + X] > 0) k++; }
+      const v = L.val[i], over = k > v;
+      m = v === 0 ? '<rect x="44" y="44" width="12" height="12" fill="none" stroke="var(--dim)" stroke-width="3"/>' :
+        DOTS[v].map(([a, b2], j) => j < k ? `<circle cx="${a}" cy="${b2}" r="6" fill="${over ? 'var(--R)' : 'var(--ink)'}"/>` : `<circle cx="${a}" cy="${b2}" r="5" fill="none" stroke="var(--dim)" stroke-width="2.5"/>`).join('');
+    }
+    else if (t === T.MARK) m = STAR(28);
+    if (s.b[3 * n + i]) m += '<rect x="24" y="24" width="52" height="52" fill="var(--block)"/>';
+    if (m) at(i, m);
+  }
+  // 線
+  const path = E.pathArray(s), segs = [[path[0]]];
+  for (let k = 1; k < path.length; k++) { const a = path[k - 1], c = path[k]; if (Math.abs(a % w - c % w) + Math.abs((a / w | 0) - (c / w | 0)) === 1) segs[segs.length - 1].push(c); else segs.push([c]); }
+  for (const sg of segs) P.push(`<polyline points="${sg.map(i => `${(i % w) * U + 50},${(i / w | 0) * U + 50}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const hx = (s.pos % w) * U + 50, hy = (s.pos / w | 0) * U + 50;
+  P.push(`<circle cx="${hx}" cy="${hy}" r="12" fill="${COL[s.ink]}" stroke="var(--ink)" stroke-width="4"/>`);
+  if (res && !res.ok) for (const i of res.bad) P.push(`<rect class="blink" x="${(i % w) * U + 6}" y="${(i / w | 0) * U + 6}" width="88" height="88" fill="none" stroke="var(--ink)" stroke-width="3"/>`);
+  if (opt.hint >= 0) P.push(`<circle class="pulse" cx="${(opt.hint % w) * U + 50}" cy="${(opt.hint / w | 0) * U + 50}" r="30" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 7"/>`);
+  return { svg: P.join(''), res };
+}
+
+// ---------- タイトル ----------
+function renderTitle() {
+  const d = TUT.find(x => x.id === 'c4');
+  const L = E.parse(d); let s = E.init(L);
+  for (const ch of d.sol) s = E.move(L, s, +ch);
+  $('art').innerHTML = `<svg viewBox="0 0 ${L.w * U} ${L.h * U}" aria-hidden="true">${boardSVG(L, s).svg}</svg>`;
+  const nT = TUT.filter(x => cleared[x.id]).length;
+  $('p-tut').textContent = `${nT} / ${TUT.length}`;
+  $('p-norm').textContent = normClears ? `${normClears}面クリア` : 'ランダムな組み合わせ';
+  document.querySelectorAll('#normsize button').forEach(b => b.classList.toggle('on', +b.dataset.w === wide));
+  $('wnote').textContent = wide ? '7×7・8×8。モジュールは3〜5個。数字マスと区切りも出る。' : '5×5・6×6。';
+}
+$('m-tut').onclick = () => show('tut');
+$('m-norm').onclick = () => { mode = 'norm'; startGen(); };
+$('m-cus').onclick = () => show('cus');
+$('normsize').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wide = +b.dataset.w; store.set('wide', wide); renderTitle(); } });
+
+// ---------- チュートリアル選択 ----------
+function renderTut() {
+  $('tutlist').innerHTML = TGROUPS.map(([g, ids]) => `<div class="g"><p>${g}</p><div class="row">${ids.map(id => {
+    const k = TUT.findIndex(x => x.id === id);
+    return `<button class="st${cleared[id] ? ' done' : ''}" data-k="${k}" aria-label="${TUT[k].name}">${k + 1}</button>`;
+  }).join('')}</div></div>`).join('') + '<p class="info">黒いマスはクリア済み。1から順に、モジュールが1つずつ増えていく。</p>';
+}
+$('tutlist').addEventListener('click', e => { const b = e.target.closest('.st'); if (b) { mode = 'tut'; tutK = +b.dataset.k; playDef(TUT[tutK]); } });
+
+// ---------- カスタム ----------
+function renderCus() {
+  const small = cusSel.size < 7;
+  if (small) cusSel.mods = cusSel.mods.filter(k => !WIDE_ONLY.includes(k));
+  $('mods').innerHTML = ORDER.map(k => `<button class="mod${cusSel.mods.includes(k) ? ' on' : ''}" data-m="${k}" aria-pressed="${cusSel.mods.includes(k)}"${small && WIDE_ONLY.includes(k) ? ' disabled' : ''}>${icon(k)}<span>${INFO[k][0]}</span></button>`).join('');
+  $('cuscount').textContent = `${cusSel.mods.length} / 5`;
+  document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.s === cusSel.size));
+}
+$('mods').addEventListener('click', e => {
+  const b = e.target.closest('.mod'); if (!b) return;
+  const k = b.dataset.m, i = cusSel.mods.indexOf(k);
+  if (i >= 0) cusSel.mods.splice(i, 1);
+  else if (cusSel.mods.length < 5) cusSel.mods.push(k);
+  else { $('cinfo').textContent = '5個まで'; return; }
+  $('cinfo').textContent = `${INFO[k][0]}：${INFO[k][1]}`;
+  store.set('cus', cusSel); renderCus();
+});
+$('sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cusSel.size = +b.dataset.s; store.set('cus', cusSel); renderCus();
+  $('cinfo').textContent = ''; } });
+$('cgo').onclick = () => { if (cusSel.size >= 7 && cusSel.mods.length < 3) { $('cinfo').textContent = '7・8は3個以上'; return; } mode = 'cus'; startGen(); };
+
+// ---------- 生成（Worker） ----------
+let worker = null, genId = 0, pending = null, prefetched = null;
+function makeWorker() {
+  try {
+    const src = $('core').textContent + `
+self.onmessage = e => { const q = e.data;
+  if (q.type === 'solve') { const L = ENGINE.parse(q.def); let s = ENGINE.init(L); for (const d of q.dirs) s = ENGINE.move(L, s, d);
+    const r = GEN.solve(L, s, q.budget, [0, 1, 2, 3]); postMessage({ id: q.id, found: r.found }); return; }
+  const op = { polish: 600, onProgress: a => postMessage({ id: q.id, prog: a }) };
+  const def = q.size >= 7 ? GEN.generateWide(q.mods, q.size, q.seed, op) : GEN.generate(q.mods, q.size, q.seed, op);
+  postMessage({ id: q.id, def }); };`;
+    return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  } catch (e) { return null; }
+}
+function normPlan() {
+  // モジュール数は均等に（標準1〜5、広い3〜5）。標準は5×5/6×6、広いは7×7/8×8を半々
+  const a = ORDER.filter(k => wide || !WIDE_ONLY.includes(k));
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  const cnt = wide ? 3 + (Math.random() * 3 | 0) : 1 + (Math.random() * 5 | 0); // 広い盤は3〜5個
+  return { mods: a.slice(0, cnt), size: (wide ? 7 : 5) + (Math.random() < 0.5 ? 0 : 1) };
+}
+function plan() { return mode === 'norm' ? normPlan() : { mods: cusSel.mods.slice(), size: cusSel.size }; }
+function request(q, cb, onProg) {
+  q.id = ++genId; q.seed = (Math.random() * 2 ** 31) | 0;
+  if (!worker) worker = makeWorker();
+  if (!worker) { setTimeout(() => cb(q.size >= 7 ? GEN.generateWide(q.mods, q.size, q.seed) : GEN.generate(q.mods, q.size, q.seed, { polish: 400 }), q), 30); return q.id; }
+  const h = e => { if (e.data.id !== q.id) return; if (e.data.prog) { onProg && onProg(e.data.prog); return; } worker.removeEventListener('message', h); cb(e.data.def, q); };
+  worker.addEventListener('message', h);
+  worker.postMessage({ mods: q.mods, size: q.size, seed: q.seed, id: q.id });
+  return q.id;
+}
+function startGen(retry = 0) {
+  const key = mode + JSON.stringify(mode === 'cus' ? cusSel : wide);
+  if (prefetched && prefetched.key !== key) { if (!prefetched.def && worker) { worker.terminate(); worker = null; } prefetched = null; }
+  if (prefetched && prefetched.key === key && prefetched.def) { const d = prefetched.def; prefetched = null; playGenerated(d); return; }
+  if (prefetched && prefetched.key === key && !prefetched.def) { // 先読み中ならそれを待つ
+    $('ovgen').classList.add('on'); $('genprog').textContent = '仕上げ中';
+    prefetched.wait = true; return;
+  }
+  const q = plan();
+  $('gentitle').textContent = '盤面を作っています';
+  $('genprog').textContent = q.mods.map(k => INFO[k][0]).join('・') + `（${q.size}×${q.size}）`;
+  $('ovgen').classList.add('on');
+  pending = request(q, (def, q2) => {
+    if (pending !== q2.id) return;
+    pending = null;
+    if (!def) {
+      if (retry < 2) { startGen(retry + 1); return; }
+      $('ovgen').classList.remove('on');
+      if (mode === 'cus') { show('cus'); $('cinfo').textContent = 'この組み合わせでは作れなかった'; } else show('title');
+      return;
+    }
+    def.plan = q2.mods;
+    playGenerated(def);
+  }, a => { $('genprog').textContent = q.mods.map(k => INFO[k][0]).join('・') + `（${q.size}×${q.size}）候補 ${a}`; });
+}
+function prefetch() {
+  const key = mode + JSON.stringify(mode === 'cus' ? cusSel : wide);
+  if (prefetched && prefetched.key === key) return;
+  const q = plan(), entry = { key, def: null, wait: false };
+  prefetched = entry;
+  request(q, def => {
+    if (prefetched !== entry) return;
+    if (!def) { prefetched = null; if (entry.wait) startGen(); return; }
+    def.plan = q.mods; entry.def = def;
+    if (entry.wait) { prefetched = null; playGenerated(def); }
+  });
+}
+$('gencancel').onclick = () => { pending = null; if (prefetched) prefetched.wait = false; $('ovgen').classList.remove('on'); if (worker) { worker.terminate(); worker = null; prefetched = null; } show(mode === 'cus' ? 'cus' : 'title'); };
+
+let genNo = 0;
+function playGenerated(def) {
+  $('ovgen').classList.remove('on');
+  genNo++;
+  def.name = (mode === 'norm' ? `通常 ${normClears + 1}面目` : 'カスタム') + `（${def.w}×${def.h}）`;
+  def.desc = '';
+  playDef(def);
+  prefetch();
+}
+
+// ---------- プレイ ----------
+let mode = 'tut', tutK = 0, def = null, L = null, hist = [], dirs = [], hintCell = -1, dragging = false, wonOnce = false;
+const cur = () => hist[hist.length - 1];
+
+function playDef(d, moves) {
+  def = d; L = E.parse(d);
+  hist = [E.init(L)]; dirs = []; hintCell = -1; wonOnce = false;
+  for (const m of (moves || [])) { const t = E.move(L, cur(), m); if (!t) break; hist.push(t); dirs.push(m); }
+  $('name').textContent = mode === 'tut' ? `${tutK + 1}. ${d.name}` : d.name;
+  const ms = modsOf(d);
+  $('chips').innerHTML = ms.map(k => `<button class="chip" data-m="${k}" aria-label="${INFO[k][0]}" title="${INFO[k][0]}">${icon(k)}${k === 'amount' ? '<span>' + L.mods.amount + '</span>' : ''}</button>`).join('') || '<span class="chip"></span>';
+  $('desc').textContent = mode === 'tut' ? d.desc || '' : '';
+  $('board').setAttribute('viewBox', `0 0 ${L.w * U} ${L.h * U}`);
+  $('board').setAttribute('preserveAspectRatio', matchMedia('(min-aspect-ratio:1/1) and (min-width:700px)').matches ? 'xMaxYMid meet' : 'xMidYMid meet');
+  $('skip').hidden = mode === 'tut';
+  show('play');
+  draw();
+}
+
+function draw() {
+  const s = cur();
+  const { svg, res } = boardSVG(L, s, { hint: hintCell });
+  $('board').innerHTML = svg;
+  $('sw').style.background = s.ink ? COL[s.ink] : 'var(--none)';
+  $('inkname').textContent = 'インク ' + CJP[s.ink];
+  $('pips').innerHTML = L.mods.amount ? Array.from({ length: L.mods.amount }, (_, k) => `<i class="${k < s.amt ? 'f' : ''}"></i>`).join('') : '';
+  $('bridgeinfo').innerHTML = [L.mods.bridge ? `${icon('bridge')}<span>${L.mods.bridge - s.cross}</span>` : '', L.mods.steps ? `${icon('steps')}<span>${s.len} / ${L.mods.steps}</span>` : ''].filter(Boolean).join('');
+  $('undo').disabled = hist.length < 2;
+  const msg = $('msg');
+  if (res && res.ok) {
+    msg.className = 'msg ok';
+    const last = mode === 'tut' && tutK === TUT.length - 1;
+    msg.innerHTML = `<span>クリア</span>${last ? '' : '<button id="go">次へ</button>'}`;
+    if (!wonOnce) {
+      wonOnce = true;
+      if (mode === 'tut') { cleared[def.id] = 1; store.set('cleared', cleared); }
+      if (mode === 'norm') { normClears++; store.set('norm', normClears); }
+    }
+  } else if (res) {
+    msg.className = 'msg ng';
+    msg.textContent = res.lenBad ? `${s.len} / ${L.mods.steps}` : '';
+  } else {
+    msg.className = 'msg';
+    msg.textContent = '';
+  }
+  snap();
+}
+
+function step(d) {
+  const t = E.move(L, cur(), d);
+  if (!t) return false;
+  hist.push(t); dirs.push(d); hintCell = -1;
+  return true;
+}
+function rewindTo(cell) {
+  for (let k = hist.length - 2; k >= 0; k--) if (hist[k].pos === cell) { hist.length = k + 1; dirs.length = k; hintCell = -1; return true; }
+  return false;
+}
+function cellAt(ev) {
+  const svg = $('board'), m = svg.getScreenCTM();
+  if (!m) return -1;
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  const x = Math.floor(p.x / U), y = Math.floor(p.y / U);
+  return x < 0 || y < 0 || x >= L.w || y >= L.h ? -1 : y * L.w + x;
+}
+function dirTo(a, b) {
+  for (let d = 0; d < 4; d++) if (E.nb(L, a, d) === b) return d;
+  return -1;
+}
+function toward(cell, isDown) {
+  if (cell < 0) return;
+  const s = cur();
+  if (cell === s.pos) return;
+  if (E.visited(L, s, cell)) {
+    if (isDown) { if (rewindTo(cell)) draw(); return; }
+    if (hist.length > 1 && hist[hist.length - 2].pos === cell) { hist.pop(); dirs.pop(); hintCell = -1; draw(); return; }
+    const d = dirTo(s.pos, cell);
+    if (d >= 0 && step(d)) draw();
+    return;
+  }
+  const cx = cell % L.w, cy = cell / L.w | 0;
+  let changed = false;
+  for (let guard = 0; guard < 12; guard++) {
+    const p = cur().pos, px = p % L.w, py = p / L.w | 0;
+    if (p === cell || cur().done) break;
+    const dx = cx - px, dy = cy - py;
+    if (dx && dy) break;
+    if (!step(dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3)) break;
+    changed = true;
+  }
+  if (changed) draw();
+}
+const board = $('board');
+board.addEventListener('pointerdown', e => { dragging = true; try { board.setPointerCapture(e.pointerId); } catch (_) {} toward(cellAt(e), true); });
+board.addEventListener('pointermove', e => { if (dragging) toward(cellAt(e), false); });
+const endDrag = () => { dragging = false; };
+board.addEventListener('pointerup', endDrag); board.addEventListener('pointercancel', endDrag);
+
+$('undo').onclick = () => { if (hist.length > 1) { hist.pop(); dirs.pop(); hintCell = -1; draw(); } };
+$('reset').onclick = () => { hist.length = 1; dirs.length = 0; hintCell = -1; draw(); };
+let solver = null, solveId = 0;
+// ヒントで示すマス：橋で横切るときは、横切った先のマス
+function hintTarget(d) { const s = cur(), a = E.nb(L, s.pos, d); return a >= 0 && E.visited(L, s, a) ? E.nb(L, a, d) : a; }
+function showHint(k, back) {
+  hintCell = k >= 0 ? k : -1; draw();
+  $('msg').textContent = hintCell < 0 ? '見つからない' : back ? `${back}手戻した` : '';
+}
+$('hint').onclick = () => {
+  if (cur().done && E.check(L, cur()).ok) return;
+  const sol = def.sol.split('').map(Number);
+  let k = 0; while (k < dirs.length && dirs[k] === sol[k]) k++;
+  const fromSol = () => { const back = dirs.length - k; if (back) { hist.length = k + 1; dirs.length = k; } showHint(k < sol.length ? hintTarget(sol[k]) : -1, back); };
+  if (!def.wide || k === dirs.length || cur().done) { fromSol(); return; }
+  // 広い盤：今の線のまま解けるか探す
+  if (!solver) solver = makeWorker();
+  if (!solver) { fromSol(); return; }
+  const id = ++solveId, snapDirs = dirs.slice();
+  $('msg').className = 'msg'; $('msg').textContent = '…';
+  const h = e => { if (e.data.id !== id) return; solver.removeEventListener('message', h);
+    if (dirs.join() !== snapDirs.join()) return;
+    if (e.data.found && e.data.found.length) showHint(hintTarget(e.data.found[0]), 0); else fromSol(); };
+  solver.addEventListener('message', h);
+  solver.postMessage({ type: 'solve', id, def, dirs: snapDirs, budget: 120000 });
+};
+$('skip').onclick = () => startGen();
+$('msg').addEventListener('click', e => {
+  if (e.target.id !== 'go') return;
+  if (mode === 'tut') { tutK++; playDef(TUT[tutK]); } else startGen();
+});
+addEventListener('keydown', e => {
+  if (screen !== 'play') return;
+  const k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key];
+  if (k !== undefined) { e.preventDefault(); if (step(k)) draw(); }
+  else if (e.key === 'Backspace' || e.key === 'z') $('undo').click();
+});
+
+// ---------- ルール ----------
+function openRules(focus) {
+  const ms = modsOf(def), has = t => L.type.some(x => x === t);
+  const base = [['start', 'スタート', 'ここから線を引く'], ['goal', 'ゴール', '入ったら判定'], ['src', 'インク源', '通るとインクがその色になる'], ['tgt', '目標', '最後にこの色で塗られていること']];
+  if (has(T.WALL)) base.push(['wallkey', '壁', 'マスが抜けているところ。通れない']);
+  if (has(T.WARP)) base.push(['warp', 'ワープ', '同じ印どうしがつながっている']);
+  if (has(T.NUM)) base.push(['num', '数字マス', '塗りつぶした点＝今の周りの色付きマスの数']);
+  if (has(T.MARK)) base.push(['region', '区切りの印', '別々の区画に分ける。通れない']);
+  if (has(T.TOG)) base.push(['togkey', 'スイッチ壁', '閉じていると通れない。開くと点線']);
+  $('rulesheet').innerHTML = `<h3>ルール<button class="sq" id="rclose" aria-label="閉じる">×</button></h3>
+    <div class="keys">${ms.map(k => `${icon(k)}<span${k === focus ? ' style="outline:2px solid var(--ink);outline-offset:4px"' : ''}><b>${INFO[k][0]}</b>${INFO[k][1]}</span>`).join('')}</div>
+    <div class="keys">${base.map(([k, a, b]) => `${icon(k)}<span><b>${a}</b>${b}</span>`).join('')}</div>
+    <div class="h">処理の順番</div>
+    <ol><li>1マス進むたび：ブロックを押す → 角塗り → インク → スイッチ → 滑る</li><li>ゴール後：垂れる → 囲み塗り → □の判定</li></ol>
+    <div class="h">操作</div>
+    <ol><li>なぞるかタップで線を伸ばす。線の途中をタップするとそこまで戻る</li><li>橋は、横切った先のマスまでなぞるかタップ</li></ol>`;
+  $('ovrules').classList.add('on');
+  $('rclose').onclick = () => $('ovrules').classList.remove('on');
+}
+$('rules').onclick = () => openRules();
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip[data-m]'); if (b) openRules(b.dataset.m); });
+$('ovrules').addEventListener('click', e => { if (e.target.id === 'ovrules') $('ovrules').classList.remove('on'); });
+
+// ---------- 状態の保持 ----------
+function snap() {
+  try { window.claude?.hot?.snapshot(() => ({ screen, mode, tutK, def: screen === 'play' ? def : null, dirs })); } catch (e) {}
+}
+const start = d => {
+  if (d && d.screen === 'play' && d.def) { mode = d.mode; tutK = d.tutK | 0; playDef(d.def, d.dirs); return; }
+  show(d && d.screen && d.screen !== 'play' ? d.screen : 'title');
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+}
+</script>
+<script src="../../back.js"></script>
+</body>
+</html>

@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ASHEN RITE</title>
+<meta name="claude:search" content="ASCII文字だけで描かれた全5章のダークファンタジーRPG。灰の病に覆われた王国で、葬送人レンとして荒野・廃都・湖・雪原・大聖堂を巡り、最大3体の敵との複数戦闘で死者を葬る。裂傷・腐敗・囁き・凍え・灰化・呪いの状態異常、属性と弱点、予兆と防御、装備と魔術の成長。黒い画面に記号の地図と罫線ウィンドウ、PC表示とスマホ表示、色とパッドの切替に対応。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+.pal-color{--ct:#5a554e;--cr:#7a7064;--bw:#4a4540;--rb:#6a5a4a;--lk:#4a4a3a;--rdd:#5f6a4a;--sn:#a8adb2;--sn2:#8a9096;--ic:#7fa8c8;--mt2:#9aa0a8;--rd2:#9a9080;--cp:#e8a040;--chl:#7fb8e8;--ash2:#b8b0a0;--cur2:#c060a0;--bg:#060505;--ink:#d9d1c3;--fr:#8f877a;--dim:#5e574e;--hi:#c8402f;--lo:#e0473a;--g1:#3a3b31;--g2:#2c2d25;--tr:#2f4a38;--dt:#6b5b48;--mt:#625d55;--wa:#3d5868;--sw:#5a6636;--rd:#6f6252;--br:#7d5d3f;--tw:#cdbb8c;--sp:#b8452f;--gv:#8b8a84;--wl:#5f5953;--bd:#8a7a62;--sg:#cdbb8c;--np:#d39c6a;--pl:#f4eddc;--fl:#3e352c;--bs:#d0281f;--ch:#d2b04c;--mem:#2b2723;--mn:#e6dfc8;--bl:#d0392b;--rot:#97ab48;--mad:#a57ad8;--btn:#1a1715}
+.pal-mono{--ct:#555;--cr:#777;--bw:#444;--rb:#666;--lk:#444;--rdd:#555;--sn:#aaa;--sn2:#888;--ic:#999;--mt2:#999;--rd2:#888;--cp:#fff;--chl:#fff;--ash2:#fff;--cur2:#fff;--bg:#060606;--ink:#d6d6d6;--fr:#8a8a8a;--dim:#5a5a5a;--hi:#ffffff;--lo:#ffffff;--g1:#3c3c3c;--g2:#2e2e2e;--tr:#9a9a9a;--dt:#8a8a8a;--mt:#8a8a8a;--wa:#7a7a7a;--sw:#6a6a6a;--rd:#8a8a8a;--br:#aaa;--tw:#fff;--sp:#fff;--gv:#aaa;--wl:#888;--bd:#aaa;--sg:#fff;--np:#fff;--pl:#fff;--fl:#3a3a3a;--bs:#fff;--ch:#fff;--mem:#2a2a2a;--mn:#ddd;--bl:#fff;--rot:#fff;--mad:#fff;--btn:#1a1a1a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);touch-action:manipulation}
+body{font:14px/1.5 "BIZ UDGothic",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="pal-color">
+<style>
+#app{display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:10px 8px 14px;gap:8px}
+#cap{color:var(--dim);font-size:13px}
+#stage{display:flex;justify-content:center;width:100%}
+#scr{line-height:1.25;font-family:"BIZ UDGothic",ui-monospace,Menlo,Consolas,monospace;font-size:16px;background:var(--bg);color:var(--ink);white-space:pre;font-variant-ligatures:none}
+#scr .top{display:flex;gap:1ch}
+#scr .col{display:flex;flex-direction:column}
+.box{width:max-content;background:var(--bg)}
+.edge,.side{color:var(--fr)}
+.edge,.ln{height:1.25em;overflow:hidden}
+.mid{display:flex}
+.body{overflow:hidden;position:relative;background:var(--bg)}
+.wrap{position:relative;width:max-content}
+.ov{position:absolute;top:0;right:0;box-shadow:0 0 0 .6ch var(--bg)}
+.hint{color:var(--dim);padding-top:.3em;width:64ch;overflow:hidden}
+.cur{animation:bl 1s steps(1) infinite;color:var(--hi)}
+@keyframes bl{50%{opacity:0}}
+.more{position:absolute;right:0;bottom:0}
+.off,.dim{color:var(--dim)}
+.lo{color:var(--lo)}
+.mi{cursor:pointer}
+.lg{color:var(--hi)}
+.en{color:var(--ec)}
+.pal-mono .en{color:var(--ink)}
+.c-bl{color:var(--bl)}.c-rot{color:var(--rot)}.c-mad{color:var(--mad)}
+.hit{animation:bl .12s steps(1) 3}
+.gone{opacity:0;transition:opacity .6s}
+.shake #scr{animation:sh .3s}
+@keyframes sh{25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-2px,1px)}}
+.inv .mainb .body{filter:invert(1)}
+.night .mainb .body{opacity:.06;transition:opacity .5s}
+.lvup .statb{animation:lv .2s steps(1) 6}
+.bleed .statb{animation:lv .15s steps(1) 4}
+@keyframes lv{50%{filter:invert(1)}}
+.k-ct{color:var(--ct)}.k-cr{color:var(--cr)}.k-bw{color:var(--bw)}.k-rb{color:var(--rb)}.k-lk{color:var(--lk)}.k-rdd{color:var(--rdd)}.k-sn{color:var(--sn)}.k-sn2{color:var(--sn2)}.k-ic{color:var(--ic)}.k-mt2{color:var(--mt2)}.k-rd2{color:var(--rd2)}.k-cp{color:var(--cp);font-weight:700}.c-chl{color:var(--chl)}.c-ash{color:var(--ash2)}.c-cur{color:var(--cur2)}.cur2{color:var(--hi);font-weight:700}
+.k-g1{color:var(--g1)}.k-g2{color:var(--g2)}.k-tr{color:var(--tr)}.k-dt{color:var(--dt)}.k-mt{color:var(--mt)}.k-wa{color:var(--wa)}.k-sw{color:var(--sw)}.k-rd{color:var(--rd)}.k-br{color:var(--br)}.k-tw{color:var(--tw);font-weight:700}.k-sp{color:var(--sp);font-weight:700}.k-gv{color:var(--gv)}.k-wl{color:var(--wl)}.k-bd{color:var(--bd)}.k-sg{color:var(--sg)}.k-np{color:var(--np);font-weight:700}.k-pl{color:var(--pl);font-weight:700}.k-fl{color:var(--fl)}.k-bs{color:var(--bs);font-weight:700}.k-ch{color:var(--ch);font-weight:700}.k-mem{color:var(--mem)}.k-mn{color:var(--mn)}.k-bl{color:var(--bl)}
+#pad{display:flex;justify-content:space-between;align-items:center;width:min(100%,440px);padding:2px 4px;font-family:"BIZ UDGothic",ui-monospace,monospace}
+#pad[hidden]{display:none}
+#pad button{font:inherit;font-size:21px;color:var(--ink);background:none;border:0;border-radius:10px;min-width:64px;min-height:54px;padding:0;touch-action:none;cursor:pointer;white-space:pre}
+#pad button:active{background:var(--btn)}
+#pad button:focus-visible{outline:2px solid var(--hi)}
+.dp{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,52px);grid-template-areas:". u ." "l . r" ". d ."}
+.u{grid-area:u}.l{grid-area:l}.r{grid-area:r}.d{grid-area:d}
+.ab{display:flex;gap:6px;align-items:center}
+.ab button:last-child{margin-bottom:34px}
+</style>
+<div id="app">
+  <div id="cap">ASHEN RITE ・ v0.3 全5章</div>
+  <div id="stage"><div id="scr" class="pc"></div></div>
+  <div id="pad" hidden>
+    <div class="dp">
+      <button class="u" data-a="up" aria-label="上">[ ^ ]</button>
+      <button class="l" data-a="left" aria-label="左">[ &lt; ]</button>
+      <button class="r" data-a="right" aria-label="右">[ &gt; ]</button>
+      <button class="d" data-a="down" aria-label="下">[ v ]</button>
+    </div>
+    <div class="ab">
+      <button data-a="cancel" aria-label="B キャンセル・メニュー">[ B ]</button>
+      <button data-a="ok" aria-label="A 決定・しらべる">[ A ]</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+/* ===== util ===== */
+const $=i=>document.getElementById(i);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const wide=c=>/[\u1100-\u115f\u2026\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(c);
+const dw=s=>{let n=0;for(const c of String(s))n+=wide(c)?2:1;return n};
+const padR=(s,n)=>String(s)+' '.repeat(Math.max(0,n-dw(s)));
+const padL=(s,n)=>' '.repeat(Math.max(0,n-dw(s)))+String(s);
+const ctr=(s,n)=>' '.repeat(Math.max(0,(n-dw(s))>>1))+s;
+const cut=(s,n)=>{let o='';for(const c of String(s)){if(dw(o+c)>n)break;o+=c}return o};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let R=Math.random;
+const rnd=(a,b)=>a+Math.floor(R()*(b-a+1));
+const pick=a=>a[R()*a.length|0];
+const wpick=a=>{let t=a.reduce((s,x)=>s+(x.w??1),0)*R();for(const x of a){t-=x.w??1;if(t<0)return x}return a[a.length-1]};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rng(s){return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
+const art=s=>s.split('\n').slice(1,-1);
+function wrap(t,w){
+  const out=[];
+  for(const para of String(t).split('\n')){
+    let line='';
+    for(const word of para.split(' ')){
+      const cand=line?line+' '+word:word;
+      if(dw(cand)<=w){line=cand;continue}
+      if(line)out.push(line);
+      let rest=word;
+      while(dw(rest)>w){
+        let c=cut(rest,w);
+        if('、。」』！？）…'.includes(rest[c.length])&&c.length>1)c=c.slice(0,-1);
+        out.push(c);rest=rest.slice(c.length);
+      }
+      line=rest;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/* ===== data ===== */
+/* 地域の基準値（雑兵1体）: hp,at,df,ag,exp,銀 */
+const AREA=[[22,6,3,7,2.5,4],[50,15,8,14,8,10],[79,22,13,19,11,14],[100,28,16,24,17,21],[127,37,21,30,20,28],[148,43,24,36,25,35],[175,52,29,41,30,42],[196,59,32,47,35,50],[234,72,38,54,41,58],[256,79,42,59,46,65]];
+/* 役割: hp,at,df,ag,exp倍率 */
+const ROLE={'雑兵':[1,1,1,1,1],'群れ':[.6,.8,.8,1.3,.6],'重装':[1.6,.9,1.8,.6,1.4],'術師':[.7,.7,.8,1,1],'呪い手':[.8,.8,.9,1,1.1],'大物':[3,1.4,1.3,.7,3.5]};
+const AIL={cut:'裂傷',rot:'腐敗',wsp:'囁き',chl:'凍え',ash:'灰化',cur:'呪い'};
+const AIL1={cut:'裂',rot:'腐',wsp:'囁',chl:'凍',ash:'灰',cur:'呪'};
+const EL={slash:'斬',blunt:'打',fire:'炎',cold:'冷',thunder:'雷',holy:'聖'};
+const A=(t,p=1,w=1,el)=>({t,p,w,el});
+const K=(t,p,ail,rate,w,o={})=>Object.assign({t,p,ail:[ail,rate],w},o);
+
+const E={
+/* ---- 1章 ---- */
+hollow:{n:'灰の亡者',s:'亡者',sz:'M',ro:'雑兵',wk:{fire:1.5,holy:1.5},c:'#a89f8f',sk:[A('錆びた剣を 振り下ろした！'),A('掴みかかってきた！',.9)],art:art(String.raw`
+   .--.
+  ( xx )
+   \==/
+ __/  \__ /
+/  |  |  X
+   /  \
+`)},
+crow:{n:'墓荒らしの鴉',s:'鴉',sz:'S',ro:'群れ',wk:{thunder:1.5},c:'#8e8a99',sk:[A('目を 啄んできた！'),A('羽ばたいて 掠めた！',.8)],art:art(String.raw`
+  __
+<(o )_
+ (  _>
+  ""
+`)},
+dog:{n:'痩せた野犬',s:'野犬',sz:'S',ro:'群れ',wk:{fire:1.5},c:'#a08a70',sk:[A('飛びかかってきた！',1,4),K('噛み裂いてきた！',1,'cut',.4,1)],art:art(String.raw`
+    __
+\__/o \
+ /   ='
+/|  |\
+`)},
+pilgrim:{n:'首吊りの巡礼者',s:'巡礼者',sz:'M',ro:'術師',wk:{fire:1.5,holy:1.5},c:'#b7a98a',sk:[A('縄で 首を 絞めてきた！',1,3),{t:'掠れた声で 祈った。',heal:.3,w:2}],art:art(String.raw`
+     |
+   .-O-.
+  ( x x )
+  /|---|\
+   |   |
+  _/   \_
+`)},
+leech:{n:'沼の大蛭',s:'大蛭',sz:'M',ro:'重装',wk:{fire:2},rs:{slash:.5},c:'#7f8f4a',sk:[A('吸いついてきた！',1,4),K('腐った体液を 吐きかけた！',.7,'rot',.5,1,{tele:'大蛭の 体が 膨れ上がった……'})],art:art(String.raw`
+  _.---._
+.'o     o'.
+(  .---.  )
+ '-(vvv)-'
+`)},
+skel:{n:'骸骨兵',s:'骸骨兵',sz:'M',ro:'重装',wk:{blunt:1.5,holy:1.5},rs:{slash:.5},c:'#d8d0bb',sk:[A('錆びた槍で 突いてきた！',1,3),{t:'盾を 構えて 仲間を 庇った。',guard:1,w:1}],art:art(String.raw`
+    .-.
+   (x x)
+ .--)=(--.
+/  |-|   )
+   / \
+  _| |_
+`)},
+ghoul:{n:'屍喰らい',s:'屍喰らい',sz:'M',ro:'雑兵',wk:{fire:1.5},c:'#8a9a6a',sk:[A('腐った歯で 食らいついた！',1.15,3),A('爪で 引っ掻いた！',.9,2)],art:art(String.raw`
+   _____
+  / x x \
+  \|vvv|/
+ _/'---'\_
+(_/|   |\_)
+   /_|_\
+`)},
+skull:{n:'灯喰らいの頭蓋',s:'頭蓋',sz:'S',ro:'術師',wk:{holy:1.5,blunt:1.5},c:'#c8c0e0',sk:[A('噛みついてきた！',1,2),{t:'灯を 吸い取った……',drain:.15,w:1}],art:art(String.raw`
+ .---.
+( o o )
+ |vvv|
+ '---'
+`)},
+digger:{n:'墓掘りの大男',s:'大男',sz:'L',ro:'大物',mid:1,wk:{fire:1.5},rs:{blunt:.5},c:'#b0a080',sk:[A('シャベルで 殴りつけた！',1,3),A('シャベルを 大きく 振り回した！',1.25,1)],art:art(String.raw`
+      .---.
+     ( o o )
+   __/ --- \__
+  /  |     |  \
+ [] /|     |\
+    / ___ \
+   /_/   \_\
+`)},
+warden:{n:'骨継ぎの番人',s:'番人',sz:'X',boss:1,st:[274,24,9,12,160,300],regen:.05,summon:'skel',wk:{blunt:1.5,holy:1.5},rs:{slash:.5},c:'#c47a64',sk:[A('大鉈を 振り下ろした！',1.1,3),K('大鉈で 薙ぎ払った！',1,'cut',.6,1,{tele:'番人が 大鉈を 低く 構えた……'}),A('骨の破片を 撒き散らした！',.8,1)],art:art(String.raw`
+     _/|_______|\_
+    / .-.     .-. \
+   | ( o )   ( o ) |
+    \ '-' /V\ '-' /
+  ___\___/===\___/___
+ /|  ||  |||||  ||  |\
+/ |  ||  |||||  ||  | \
+`)},
+/* ---- 2章 ---- */
+citizen:{n:'疫病の市民',s:'市民',sz:'M',ro:'雑兵',wk:{fire:1.5,holy:1.3},c:'#9c8f7a',sk:[A('よろめきながら 殴ってきた！',1,4),K('病んだ咳を 浴びせた！',.5,'rot',.3,1)],art:art(String.raw`
+   ,---,
+  ( o.o )
+  /|:::|\
+ / |:::| \
+   | | |
+  _| | |_
+`)},
+rat:{n:'鐘楼の鼠',s:'鼠',sz:'S',ro:'群れ',wk:{fire:1.5,cold:1.5},flee:-.3,c:'#8d7f70',sk:[A('齧りついてきた！')],art:art(String.raw`
+  ()()
+ (o.o)~
+ (")(")
+`)},
+zealot:{n:'狂信者',s:'狂信者',sz:'M',ro:'呪い手',wk:{thunder:1.5,slash:1.5},rs:{holy:.5},c:'#b39a7a',sk:[A('聖印で 殴りつけた！',1,3),K('呪詛の 祈りを 唱えた！',.3,'wsp',.5,1,{tele:'狂信者が 何かを 呟き始めた……'})],art:art(String.raw`
+    /\
+   (oo)
+  /)  (\
+ / |++| \
+   |  |
+  _/  \_
+`)},
+inq:{n:'異端審問官',s:'審問官',sz:'M',ro:'重装',wk:{thunder:1.5},rs:{slash:.5},c:'#a0a0b0',sk:[A('鉄槌を 振り下ろした！',1,3),{t:'仲間の 前に 立ちはだかった。',guard:1,w:1}],art:art(String.raw`
+   _[+]_
+  ( o o )
+ [|=====|]
+  |  |  |
+  |__|__|
+  _/   \_
+`)},
+choir:{n:'煤けた聖歌隊',s:'聖歌隊',sz:'S',ro:'術師',wk:{slash:1.5},rs:{fire:.5},c:'#c0a080',sk:[A('燭台で 突いた！',.9,2),A('焦げた 聖歌を 歌った！',1.1,2,'fire')],art:art(String.raw`
+  /^\
+ (o o)
+ /|O|\
+  / \
+`)},
+prowler:{n:'屋根の徘徊者',s:'徘徊者',sz:'M',ro:'雑兵',wk:{cold:1.5},evade:.25,c:'#9a8aa0',sk:[A('鉤爪で 切り裂いた！'),A('背後から 飛びかかった！',1.1)],art:art(String.raw`
+   _/\_
+  (o  o)
+ /(    )\
+<  \  /  >
+   _\/_
+`)},
+ringer:{n:'黒衣の鳴らし手',s:'鳴らし手',sz:'L',ro:'大物',mid:1,wk:{thunder:1.5},c:'#8a8aa0',sk:[A('鐘槌を 叩きつけた！',1,3),K('弔いの鐘を 打ち鳴らした！',1.2,'wsp',.35,1,{all:1,tele:'鳴らし手が 鐘槌を 高く 掲げた……'})],art:art(String.raw`
+     _____
+    /     \
+   ( o   o )
+  _/\_____/\_
+ /   |___|   \
+|  ()     ()  |
+'-|_|-----|_|-'
+`)},
+saint:{n:'鐘撞きの聖女',s:'聖女',sz:'M',boss:1,st:[330,46,20,22,200,500],wk:{slash:1.5},rs:{holy:.5},c:'#d8c8a8',sk:[A('錫杖で 打ち据えた！',1,3),K('聖歌を 歌い上げた！',.8,'wsp',.4,1,{all:1,tele:'聖女が 息を 深く 吸い込んだ……'})],art:art(String.raw`
+   .^^.
+  ( o o )
+  /|++|\
+ / |++| \
+   |  |
+  /____\
+`)},
+bell:{n:'大鐘',s:'大鐘',sz:'M',boss:1,part:1,st:[156,40,26,1,100,200],wk:{blunt:1.5},rs:{slash:.5},c:'#c8a060',seq:[{t:'が 揺れ始めた……',p:0,quiet:1},{t:'が 鳴り響いた！',p:1.6},{t:'の 揺れが 収まった。',p:0,quiet:1}],art:art(String.raw`
+   _||_
+  /    \
+ /  ()  \
+|________|
+    ()
+`)},
+/* ---- 3章 ---- */
+monk:{n:'溺れた修道士',s:'修道士',sz:'M',ro:'雑兵',wk:{thunder:1.5},rs:{fire:.5},c:'#7a9aa8',sk:[A('濡れた 拳で 殴った！'),A('泥水を 吐きかけた！',.9)],art:art(String.raw`
+   .--.
+  (x  x)
+  /~~~~\
+ /|~~~~|\
+  |~~~~|
+  ~~~~~~
+`)},
+crab:{n:'湖の甲殻蟹',s:'甲殻蟹',sz:'S',ro:'群れ',wk:{thunder:1.5,blunt:1.5},rs:{slash:.5},c:'#a87860',sk:[A('鋏で 挟んできた！')],art:art(String.raw`
+\/  \/
+(o__o)
+/(  )\
+`)},
+heron:{n:'霧の鷺',s:'鷺',sz:'M',ro:'雑兵',wk:{fire:1.5},evade:.25,c:'#c0c8c8',sk:[A('嘴で 突き刺した！'),A('翼で 打ち払った！',.9)],art:art(String.raw`
+   __
+  (o >
+   ) (
+  /  \
+ /____\
+   ||
+`)},
+fisher:{n:'寄生された漁夫',s:'漁夫',sz:'M',ro:'呪い手',wk:{fire:1.5},spawn:'parasite',c:'#8a9878',sk:[A('銛で 突いてきた！',1,3),K('寄生虫を 吐き出した！',.6,'rot',.5,1,{tele:'漁夫の 喉が 不気味に 蠢いた……'})],art:art(String.raw`
+   ___
+  (o,o)~
+  /|~|\~
+ / |~| \
+   / \
+  ~   ~
+`)},
+parasite:{n:'寄生虫',s:'寄生虫',sz:'S',ro:'群れ',wk:{fire:1.5},c:'#a0b070',sk:[A('食い込んできた！',.8)],art:art(String.raw`
+ ~^~
+(o o)~
+ ~~~
+`)},
+ghost:{n:'沈鐘の亡霊',s:'亡霊',sz:'S',ro:'術師',wk:{holy:1.5},rs:{slash:.5,blunt:.5},c:'#a8b8d0',sk:[A('冷たい手で 触れた！',.9,2),A('凍える 鐘の音を 響かせた！',1.1,2,'cold')],art:art(String.raw`
+  .-.
+ (o o)
+ | O |
+ '~~~'
+`)},
+shaman:{n:'湖底の祈祷師',s:'祈祷師',sz:'M',ro:'術師',wk:{thunder:1.5},rs:{cold:.5},c:'#7a8aa0',sk:[A('杖で 打った！',.9,3),K('凍える 祈りを 捧げた！',.9,'chl',.3,1,{all:1,el:'cold',tele:'祈祷師の 周りに 霜が 降り始めた……'}),{t:'湖に 祈った。',heal:.3,w:1}],art:art(String.raw`
+   _/\_
+  (-  -)
+  /|##|\
+ * |##| *
+   |##|
+  /____\
+`)},
+catfish:{n:'湖の大鯰',s:'大鯰',sz:'L',ro:'大物',mid:1,wk:{thunder:1.5},rs:{cold:.5},c:'#7a8a70',sk:[A('体当たりしてきた！',1,3),{t:'大口で 丸呑みにした！',p:.6,swallow:1,w:1,tele:'大鯰が 大口を 開けた……'}],art:art(String.raw`
+   ___________
+ ~(  o        )~~<
+~ \_____vvv___/ ~
+   ~~   ~~   ~~
+`)},
+abbot:{n:'沈んだ修道院長',s:'院長',sz:'M',boss:1,st:[420,69,29,26,500,1000],shield:'tentacle',wk:{thunder:1.5},rs:{cold:.5},c:'#8aa0b8',sk:[A('祈祷書で 打ち据えた！',1,3),K('湖底の 冷気を 呼んだ！',.9,'chl',.35,1,{all:1,el:'cold',tele:'院長が 湖底の 名を 唱え始めた……'})],art:art(String.raw`
+  .-""-.
+ ( o  o )
+ /|~~~~|\
+  |~~~~|
+  |~~~~|
+  '~~~~'
+`)},
+tentacle:{n:'触手',s:'触手',sz:'S',boss:1,part:1,st:[100,45,22,20,100,100],wk:{thunder:1.5,fire:1.3},c:'#6a8a7a',sk:[A('打ち据えた！',1,3),K('絡みついてきた！',.7,'rot',.5,1,{tele:'触手が ぬらりと 鎌首を もたげた……'})],art:art(String.raw`
+ (\
+  )\
+ ( )
+ /(
+`)},
+/* ---- 4章 ---- */
+wolf:{n:'雪原の狼',s:'狼',sz:'S',ro:'群れ',wk:{fire:1.5},rs:{cold:.5},c:'#c8c8d0',sk:[A('噛みついてきた！',1,4),K('喉笛に 牙を 立てた！',1,'cut',.4,1)],art:art(String.raw`
+ /\_/\
+( o o )
+ > ^ <_
+  \___/
+`)},
+fpil:{n:'凍った巡礼者',s:'巡礼者',sz:'M',ro:'雑兵',wk:{fire:1.5},rs:{cold:.5},c:'#a8c0d0',sk:[A('凍った 杖で 殴った！',1,4),K('霜の 吐息を 吐いた！',.7,'chl',.45,1)],art:art(String.raw`
+   ,--,
+  (*  *)
+  /|**|\
+   |**|
+   |**|
+  _/  \_
+`)},
+priest:{n:'白鹿の祭司',s:'祭司',sz:'M',ro:'術師',wk:{slash:1.5},rs:{cold:.5},c:'#d0d0c0',sk:[A('角飾りで 突いた！',.9,2),{t:'白鹿に 祈りを 捧げた。',heal:.3,w:2}],art:art(String.raw`
+  \Y  Y/
+   (oo)
+  /|==|\
+   |==|
+   |  |
+  _/  \_
+`)},
+worm:{n:'氷穴の蟲',s:'蟲',sz:'S',ro:'群れ',wk:{fire:1.5},rs:{cold:.5},counter:.5,c:'#b0c0c8',sk:[A('這い寄って 噛んだ！')],art:art(String.raw`
+ _____
+(o)_)_)
+ '''''
+`)},
+knight:{n:'墓守の騎士',s:'騎士',sz:'M',ro:'重装',wk:{thunder:1.5},rs:{slash:.5},c:'#a0a8b0',sk:[A('大剣で 斬りつけた！',1,3),{t:'仲間の 前に 盾を 掲げた。',guard:1,w:1}],art:art(String.raw`
+   _[=]_
+  | o o |
+ [|=====|]
+  |=====|
+  |_| |_|
+`)},
+bear:{n:'雪崩の熊',s:'熊',sz:'M',ro:'雑兵',wk:{fire:1.5},c:'#b0a090',sk:[A('前脚を 叩きつけた！',1.2,3),A('噛みついてきた！',1,2)],art:art(String.raw`
+ ()___()
+ ( o o )
+/(  w  )\
+ (     )
+ (_) (_)
+`)},
+fgiant:{n:'霜の巨人の亡骸',s:'霜巨人',sz:'L',ro:'大物',mid:1,wk:{fire:1.5,blunt:1.5},rs:{cold:.5},c:'#b8d0e0',sk:[A('拳を 振り下ろした！',1,3),K('吹雪を 吐き出した！',1,'chl',.3,1,{all:1,el:'cold',tele:'霜巨人が 胸を 大きく 膨らませた……'})],art:art(String.raw`
+     .-----.
+    ( *   * )
+   __\  =  /__
+  /  |*****|  \
+ |   |*****|   |
+     /     \
+    /__| |__\
+`)},
+gking:{n:'巨人王の骸',s:'巨人王',sz:'M',boss:1,st:[520,90,39,30,700,1600],wk:{fire:1.5},rs:{cold:.5},c:'#c0c8d0',sk:[A('大剣を 振り下ろした！',1,3),K('大剣で 断ち割った！',1.1,'cut',.5,1,{tele:'巨人王が 大剣を 頭上に 掲げた……'})],art:art(String.raw`
+  _/WW\_
+ ( O  O )
+ |  ==  |
+ |======|
+ |_|  |_|
+`)},
+garm:{n:'巨人王の腕',s:'腕',sz:'S',boss:1,part:1,st:[160,60,39,25,150,200],wk:{fire:1.5},rs:{cold:.5},c:'#a8b0b8',sk:[A('拳で 殴りつけた！',1,3),K('凍土を 踏み鳴らした！',.8,'chl',.35,1,{all:1,tele:'腕が 地面を 掴んだ……'})],art:art(String.raw`
+ _||_
+|    |
+ \  /
+  ||
+`)},
+/* ---- 5章 ---- */
+aknight:{n:'灰の聖騎士',s:'聖騎士',sz:'M',ro:'重装',wk:{cold:1.5},rs:{fire:.5},c:'#b8b0a8',sk:[A('灰の剣で 斬った！',1,3),K('灰の剣を 突き立てた！',1,'ash',.4,1),{t:'仲間の 前に 立ちはだかった。',guard:1,w:1}],art:art(String.raw`
+   _/^\_
+  [ o o ]
+ [|=+=+|]
+  |=+=+|
+  |_| |_|
+`)},
+att:{n:'炉の侍者',s:'侍者',sz:'S',ro:'群れ',wk:{cold:1.5},rs:{fire:.5},explode:1,c:'#d08050',sk:[A('火掻き棒で 突いた！')],art:art(String.raw`
+  )(
+ (oo)
+ /##\
+  ||
+`)},
+bishop:{n:'呪いの司教',s:'司教',sz:'M',ro:'術師',wk:{slash:1.5},rs:{holy:.5},c:'#a090a8',sk:[A('笏で 打った！',.9,3),K('破門を 宣告した！',.3,'cur',.6,1,{tele:'司教が 黒い 書を 開いた……'}),{t:'倒れた 仲間に 灰を 振りかけた。',revive:1,w:2}],art:art(String.raw`
+    /+\
+   (o o)
+  /|%%|\
+   |%%|
+  /____\
+`)},
+wing:{n:'燃える翼',s:'翼',sz:'S',ro:'群れ',wk:{cold:1.5},rs:{fire:.5},c:'#e09050',sk:[A('燃える 羽で 打った！',1,1,'fire')],art:art(String.raw`
+\\ ^ //
+ \(o)/
+  )=(
+`)},
+ashman:{n:'祈る灰人',s:'灰人',sz:'M',ro:'雑兵',wk:{cold:1.5},spawn:'shard',c:'#a8a098',sk:[A('灰の 腕で 殴った！')],art:art(String.raw`
+   .::.
+  (: o :)
+  /::::\
+   |::|
+  _/  \_
+`)},
+shard:{n:'灰の欠片',s:'欠片',sz:'S',ro:'群れ',wk:{cold:1.5},c:'#988f88',sk:[A('ぶつかってきた！',.8)],art:art(String.raw`
+ .:.
+(o:o)
+ ':'
+`)},
+hound:{n:'炉の番犬',s:'番犬',sz:'S',ro:'群れ',wk:{cold:1.5},rs:{fire:.5},c:'#c87050',sk:[A('燃える 牙で 噛んだ！',1,1,'fire')],art:art(String.raw`
+ /\__
+(o  =>
+/ \\ \
+`)},
+nameless:{n:'名を失った葬送人',s:'葬送人',sz:'M',ro:'大物',mid:1,wk:{},c:'#c0b8b0',cyc:1,sk:[A('鉈で 斬りつけた！',1),K('鉈で 深く 裂いた！',1,'cut',.4,1,{tele:'葬送人が 鉈を 構えた……'}),A('鉈で 斬りつけた！',1),K('腐れの 術を 放った！',.8,'rot',.4,1,{tele:'葬送人の 手が 黒く 濁った……'}),A('鉈で 斬りつけた！',1),K('囁きを 送り込んだ……',.5,'wsp',.4,1,{tele:'葬送人が 何かを 囁き始めた……'}),A('鉈で 斬りつけた！',1),K('凍える 霧を 放った！',.8,'chl',.4,1,{tele:'葬送人の 吐く息が 白く 凍った……'}),A('鉈で 斬りつけた！',1),K('灰を 浴びせかけた！',.8,'ash',.4,1,{tele:'葬送人が 灰を 掴んだ……'}),A('鉈で 斬りつけた！',1),K('呪いを 刻みつけた！',.5,'cur',.4,1,{tele:'葬送人が 名の無い 墓碑を 指さした……'})],art:art(String.raw`
+   ,--,
+  ( -- )
+ /|====|\
+/ |====| \
+  |    |
+ _/    \_
+`)},
+ashking:{n:'灰の王',s:'灰の王',sz:'M',boss:1,st:[480,100,45,40,0,0],phase2:'colossus',wk:{cold:1.5,holy:1.5},rs:{fire:.5},c:'#d0c0a0',sk:[A('灰の 王笏で 打ち据えた！',1,3),K('灰の 吐息を 吐いた！',.8,'ash',.35,1,{all:1,tele:'王の 口から 灰が 溢れ出した……'}),K('呪詛を 刻んだ！',.4,'cur',.5,1,{tele:'王が 指を 突きつけた……'})],art:art(String.raw`
+   _/W\_
+  ( o o )
+ /|#^^#|\
+  |####|
+  |_||_|
+`)},
+ember:{n:'残り火',s:'残り火',sz:'S',boss:1,part:1,st:[80,70,30,45,0,0],wk:{cold:1.5},rs:{fire:.5},c:'#e08040',sk:[A('火の粉を 浴びせた！',1,1,'fire')],art:art(String.raw`
+  (
+ ) )
+(o o)
+ \_/
+`)},
+colossus:{n:'灰の巨躯',s:'巨躯',sz:'X',boss:1,st:[700,118,49,30,6000,0],wk:{cold:1.5,holy:1.5},rs:{fire:.5},c:'#c8b8a0',sk:[A('灰の 腕を 振り下ろした！',1.1,3),K('灰の 嵐を 巻き起こした！',.9,'ash',.35,1,{all:1,tele:'巨躯が 灰を 渦巻かせ始めた……'}),K('王の 呪詛を 吐いた！',.4,'cur',.5,1,{tele:'巨躯が 低く 唸った……'})],art:art(String.raw`
+      ___/WWW\___
+     /  (o) (o)  \
+    |   \  ^  /   |
+  __|____\___/____|__
+ /  |  ##########  |  \
+/   |  ##########  |   \
+    |__|        |__|
+`)}
+};
+
+/* 地域ごとの編成（キーの配列） */
+const FORMS=[
+  [['hollow'],['hollow','hollow'],['crow','crow','crow'],['crow','crow'],['dog','dog'],['hollow','dog'],['pilgrim','hollow'],['dog','crow']],
+  [['skel'],['skel','skull'],['ghoul'],['ghoul','hollow'],['skull','skull','skull'],['skel','ghoul'],['hollow','hollow','skull']],
+  [['citizen','citizen','rat'],['citizen','rat'],['rat','rat','rat'],['zealot','citizen'],['prowler'],['prowler','rat'],['inq','zealot']],
+  [['inq','choir'],['choir','choir','choir'],['zealot','zealot'],['prowler','choir'],['inq','prowler'],['rat','rat','choir'],['citizen','zealot','rat']],
+  [['monk','monk'],['crab','crab','crab'],['heron'],['heron','crab'],['fisher'],['monk','fisher'],['crab','crab']],
+  [['monk','ghost'],['ghost','ghost','ghost'],['shaman','monk'],['fisher','ghost'],['shaman','crab','crab'],['monk','monk','ghost']],
+  [['wolf','wolf','wolf'],['wolf','wolf'],['fpil'],['fpil','wolf'],['priest','bear'],['bear'],['worm','worm','worm']],
+  [['knight','priest'],['knight','worm'],['bear','wolf'],['fpil','knight'],['worm','worm','wolf'],['knight','fpil','worm']],
+  [['aknight','att'],['att','att','att'],['bishop','aknight'],['wing','wing','wing'],['ashman'],['ashman','hound'],['hound','hound','wing']],
+  [['aknight','bishop'],['ashman','att','att'],['wing','hound','att'],['aknight','aknight'],['bishop','ashman','hound']]
+];
+const SWAMP_FORMS=[['leech'],['leech','crow'],['leech','dog']];
+
+/* 魔術: c=威力係数（(10+3.5LV)×c）, all=全体 */
+const SPL={
+  pray:{n:'癒しの祈り',mp:4,lv:1,ty:'heal',h:.3,b:15},
+  fire:{n:'火葬の炎',mp:3,lv:3,el:'fire',c:1},
+  purge:{n:'浄めの儀',mp:5,lv:5,ty:'cure'},
+  mist:{n:'凍てつく霧',mp:7,lv:8,el:'cold',c:.55,all:1,ail:['chl',.3]},
+  bolt:{n:'雷の楔',mp:6,lv:11,el:'thunder',c:1.35},
+  blaze:{n:'業火',mp:10,lv:14,el:'fire',c:.7,all:1},
+  holy:{n:'聖なる刃',mp:8,lv:17,el:'holy',c:1.5},
+  deep:{n:'深き祈り',mp:14,lv:20,ty:'heal',h:.6,b:30},
+  miasma:{n:'穢れの霧',mp:8,lv:24,el:'fire',c:.3,all:1,ail:['rot',.4]},
+  storm:{n:'雷霆',mp:14,lv:28,el:'thunder',c:.8,all:1},
+  light:{n:'聖光',mp:16,lv:32,el:'holy',c:.9,all:1},
+  pact:{n:'血の契り',mp:0,lv:36,ty:'pact'}
+};
+const ITM={
+  herb:{n:'苦い薬草',price:10,d:'HPを 3割 回復'},
+  water:{n:'聖水',price:30,d:'MPを 3割 回復し、灰化を 治す'},
+  cloth:{n:'止血の布',price:8,d:'裂傷を 治す'},
+  moss:{n:'浄化の苔',price:15,d:'腐敗を 治す'},
+  incense:{n:'鎮静の香',price:20,d:'囁きを 治す'},
+  cinder:{n:'火の粉',price:20,d:'凍えを 治す'},
+  candle:{n:'解呪の蝋燭',price:40,d:'呪いを 解く'},
+  firepot:{n:'火炎壺',price:25,d:'敵全体に 炎の ダメージ'},
+  elixir:{n:'霊薬',price:400,d:'HPと MPを 全て 回復'}
+};
+/* 装備: at/df, t=属性, ail=[種類,確率]（武器）, res=耐性（防具） */
+const GEAR={
+  rust:{n:'錆びた長剣',k:'wp',at:6,t:'slash'},
+  cleaver:{n:'葬送の鉈',k:'wp',at:10,t:'slash',ail:['cut',.12],price:110},
+  hammer:{n:'墓守の戦鎚',k:'wp',at:13,t:'blunt',price:200},
+  hook:{n:'灰掻きの鉤',k:'wp',at:11,t:'slash',ail:['rot',.12]},
+  inqsword:{n:'審問の長剣',k:'wp',at:22,t:'slash',price:600},
+  prayblade:{n:'祈り削りの刃',k:'wp',at:22,t:'slash',ail:['wsp',.12],price:650},
+  bellham:{n:'鳴り鉄の鎚',k:'wp',at:28,t:'blunt'},
+  lakesword:{n:'湖鉄の剣',k:'wp',at:40,t:'slash',price:1500},
+  harpoon:{n:'凍て銛',k:'wp',at:32,t:'slash',ail:['chl',.12],price:1300},
+  staffham:{n:'修道院の杖鎚',k:'wp',at:38,t:'blunt'},
+  frosthm:{n:'霜砕きの鎚',k:'wp',at:50,t:'blunt',price:2800},
+  fang:{n:'狼牙の鉈',k:'wp',at:42,t:'slash',ail:['cut',.15],price:2400},
+  gsword:{n:'巨人骨の大剣',k:'wp',at:52,t:'slash'},
+  ashhm:{n:'灰の大槌',k:'wp',at:62,t:'blunt',price:4200},
+  ashblade:{n:'灰の刃',k:'wp',at:52,t:'slash',ail:['ash',.15],price:3800},
+  oldsword:{n:'葬送人の古剣',k:'wp',at:64,t:'slash'},
+  cloak:{n:'破れた外套',k:'ar',df:3},
+  hunter:{n:'革の狩装束',k:'ar',df:6,res:'cut',price:120},
+  chain:{n:'錆びた鎖帷子',k:'ar',df:9,price:220},
+  shroud:{n:'死者の経帷子',k:'ar',df:8,res:'rot'},
+  inqcoat:{n:'審問官の外套',k:'ar',df:16,res:'wsp',price:600},
+  bellarm:{n:'鐘楼守の鎧',k:'ar',df:20},
+  robe:{n:'修道士の法衣',k:'ar',df:24,res:'rot',price:1200},
+  lakearm:{n:'湖鉄の鎧',k:'ar',df:30,price:1500},
+  fur:{n:'毛皮の外套',k:'ar',df:34,res:'chl',price:2400},
+  knarm:{n:'墓守騎士の鎧',k:'ar',df:40},
+  ashplate:{n:'聖騎士の灰鎧',k:'ar',df:44,res:'ash',price:4000},
+  formal:{n:'葬送人の正装',k:'ar',df:50,res:'cur'}
+};
+/* 章ごとの店 */
+const SHOP={
+  1:{it:['herb','water','cloth','moss','firepot'],gear:['cleaver','hammer','hunter','chain']},
+  2:{it:['herb','water','cloth','moss','incense','firepot'],gear:['inqsword','prayblade','inqcoat']},
+  3:{it:['herb','water','moss','incense','cinder','firepot','elixir'],gear:['lakesword','harpoon','robe','lakearm']},
+  4:{it:['herb','water','cloth','cinder','firepot','elixir'],gear:['frosthm','fang','fur']},
+  5:{it:['herb','water','cloth','moss','incense','cinder','candle','elixir'],gear:['ashhm','ashblade','ashplate']}
+};
+const need=lv=>Math.floor(8*lv**2.1);
+
+/* ===== maps ===== */
+function mk(W,H,fill,seed){
+  const g=[...Array(H)].map(()=>Array(W).fill(fill)),r=rng(seed);
+  const o={g,W,H,r,
+    put(x,y,c){if(x>=0&&y>=0&&x<W&&y<H)g[y][x]=c},
+    get(x,y){return x>=0&&y>=0&&x<W&&y<H?g[y][x]:'#'},
+    scatter(c,p,on){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((!on||on.includes(g[y][x]))&&r()<p)g[y][x]=c},
+    blob(cx,cy,rx,ry,c,rag=.25){for(let y=cy-ry-1;y<=cy+ry+1;y++)for(let x=cx-rx-1;x<=cx+rx+1;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<1-rag*r())o.put(x,y,c)}},
+    rect(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)o.put(i,j,c)},
+    road(a,b,c=':'){let [x,y]=a;const step=()=>{const t=o.get(x,y);o.put(x,y,t==='~'?'=':c)};step();while(x!==b[0]){x+=Math.sign(b[0]-x);step()}while(y!==b[1]){y+=Math.sign(b[1]-y);step()}},
+    border(c){for(let x=0;x<W;x++){o.put(x,0,c);o.put(x,H-1,c)}for(let y=0;y<H;y++){o.put(0,y,c);o.put(W-1,y,c)}},
+    rows(){return g.map(r=>r.join(''))}};
+  return o;
+}
+const riverX=y=>33+Math.round(2*Math.sin(y/4));
+function buildWastes(){
+  const m=mk(64,36,'.',7),{put,blob,road}=m;
+  for(let y=0;y<36;y++)for(let x=0;x<64;x++){const v=m.r();if(v<.09)m.g[y][x]=',';else if(v<.115)m.g[y][x]='Y'}
+  blob(12,6,9,4,'T');blob(22,29,6,3,'T');blob(38,5,6,3,'T');
+  blob(8,27,7,5,'^');blob(56,6,6,4,'^');blob(27,4,4,2,'^');
+  blob(49,27,11,6,';',.3);blob(51,28,3,2,'~',.1);blob(45,31,2,1,'~',.1);
+  blob(46,13,6,3,'~',.15);
+  for(let y=0;y<36;y++){put(riverX(y),y,'~');put(riverX(y)+1,y,'~')}
+  for(let y=12;y<=15;y++)for(let x=10;x<=22;x++)put(x,y,x%2===0&&y%2===1?'+':',');
+  road([14,17],[56,17]);road([16,12],[16,16]);road([42,18],[42,26]);
+  put(14,17,'H');put(56,17,'A');put(16,11,'C');put(42,27,'h');put(11,14,'M');
+  m.border('^');
+  return m.rows();
+}
+function buildCity(){
+  const m=mk(56,36,'.',21),{put,road}=m;
+  for(let by=2;by<30;by+=8)for(let bx=3;bx<50;bx+=10){const w=5+Math.floor(m.r()*3),h=4+Math.floor(m.r()*2);m.rect(bx,by,w,h,'#')}
+  m.scatter('%',.03,'.');m.scatter('Y',.01,'.');
+  m.rect(23,14,11,6,'.');
+  road([1,18],[54,18]);road([28,18],[28,3]);road([5,18],[5,16]);road([28,17],[28,17]);
+  put(1,18,'<');put(5,15,'*');put(28,16,'M');put(28,2,'C');put(54,18,'A');
+  m.border('#');put(1,18,'<');
+  return m.rows();
+}
+function buildLake(){
+  const m=mk(64,36,'.',33),{put,blob,road}=m;
+  m.scatter('"',.1);m.scatter(',',.05,'.');
+  blob(10,6,7,3,'T');blob(54,29,7,4,'T');blob(20,31,6,2,'T');
+  blob(34,17,17,9,'~',.15);blob(40,17,4,2,'.',0);
+  road([2,30],[6,30]);road([6,29],[40,29]);road([40,29],[40,18]);road([40,16],[40,4]);road([40,4],[61,4]);road([14,29],[14,19]);
+  put(1,30,'<');put(6,31,'*');put(14,18,'M');put(40,17,'C');put(62,4,'A');
+  m.border('T');put(1,30,'<');put(62,4,'A');
+  return m.rows();
+}
+function buildHigh(){
+  const m=mk(64,36,'.',47),{put,blob,road}=m;
+  m.scatter('_',.06);m.scatter(',',.04,'.');
+  blob(12,8,9,4,'^');blob(50,26,8,5,'^');blob(30,30,6,3,'^');blob(57,12,4,3,'^');
+  blob(24,13,6,4,'T');blob(40,23,6,3,'T');blob(8,24,5,3,'T');blob(36,7,6,3,'_',.1);
+  road([2,32],[6,32]);road([6,31],[30,31]);road([30,31],[30,21]);road([30,22],[50,22]);road([50,22],[50,9]);road([50,7],[50,2]);road([50,2],[61,2]);
+  put(1,32,'<');put(6,33,'*');put(30,20,'M');put(50,8,'C');put(62,2,'A');
+  m.border('^');put(1,32,'<');put(62,2,'A');
+  return m.rows();
+}
+function genDungeon(seed,W,H,o){
+  for(let s=seed;;s++){
+    const m=mk(W,H,'#',s),rooms=[];
+    for(let t=0;t<600&&rooms.length<o.rooms;t++){
+      const w=5+Math.floor(m.r()*6),h=4+Math.floor(m.r()*3),x=1+Math.floor(m.r()*(W-w-2)),y=1+Math.floor(m.r()*(H-h-2));
+      if(rooms.some(q=>x<q.x+q.w+2&&x+w+2>q.x&&y<q.y+q.h+2&&y+h+2>q.y))continue;
+      rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)});
+    }
+    if(rooms.length<o.rooms)continue;
+    rooms.sort((a,b)=>a.cx-b.cx||a.cy-b.cy);
+    for(const q of rooms)m.rect(q.x,q.y,q.w,q.h,'.');
+    for(let i=1;i<rooms.length;i++){const a=rooms[i-1],b=rooms[i];m.road([a.cx,a.cy],[b.cx,b.cy],'.')}
+    const f=rooms[0],l=rooms[rooms.length-1];
+    m.put(f.cx,f.cy,'<');
+    if(o.camp)m.put(f.x+1,f.y+1,'*');
+    m.put(l.cx,l.cy,o.boss?'B':'>');
+    const midIdx=o.mid?Math.floor(rooms.length*.6):-1;
+    if(o.mid)m.put(rooms[midIdx].cx,rooms[midIdx].cy,'M');
+    const chests=[];
+    rooms.slice(1,-1).forEach((q,i)=>{if(i+1!==midIdx&&chests.length<o.chests&&i%2===0){m.put(q.x+q.w-2,q.y+1,'$');chests.push({x:q.x+q.w-2,y:q.y+1})}});
+    if(chests.length<o.chests)rooms.slice(1,-1).forEach((q,i)=>{if(i+1!==midIdx&&chests.length<o.chests&&m.get(q.x+q.w-2,q.y+1)==='.'){m.put(q.x+q.w-2,q.y+1,'$');chests.push({x:q.x+q.w-2,y:q.y+1})}});
+    return{rows:m.rows(),chests};
+  }
+}
+const TOWN=[
+"################################",
+"#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#",
+"#,+---------+,,,,,,+---------+,#",
+"#,|..CHAPEL.|,,,,,,|..SMITH..|,#",
+"#,|....n....|,,Y,,,|....b....|,#",
+"#,|.........|,,,,,,|.........|,#",
+"#,+----..---+,,,,,,+---..----+,#",
+"#,,,,,,::::::::::::::::::,,,,,,#",
+"#,,~~~~,,,,,,,,::,,,,,,,,,,v,,,#",
+"#,,~~~~,,p,,,,,::,,,,,Y,,,,,,,,#",
+"#,,,,,,,,,,,,,,::,,,,,,,,,,,,,,#",
+"#,Y,+-------+,,::,,,,,,,,,,Y,,,#",
+"#,,,|..e....|,,::,,,,,,,,,,,,,,#",
+"#,,,+--..---+,,::,,,,,,,,,,,,,,#",
+"#,,,,,,::::::::::,,,,,,,,,,,,,,#",
+"###############::###############"];
+
+const MAPDEF={
+  noct:{kind:'town',name:'墓守の村ノクト',ch:1,title:'NOCT'},
+  wastes:{kind:'field',theme:'ash',name:'灰の荒野',a:0,ch:1,title:'WASTES',mid:'digger'},
+  crypt1:{kind:'dun',name:'地下墓所 上層',a:1,ch:1,title:'CATACOMB B1',gen:[101,52,30,{rooms:10,chests:3}]},
+  crypt2:{kind:'dun',name:'地下墓所 下層',a:1,ch:1,title:'CATACOMB B2',boss:'warden',gen:[131,46,26,{rooms:8,chests:2,boss:1}]},
+  lowtown:{kind:'field',theme:'city',name:'鐘楼の街 下層',a:2,ch:2,title:'LOWTOWN',mid:'ringer',keeper:'鐘番の老人'},
+  bell1:{kind:'dun',name:'鐘楼 中層',a:3,ch:2,title:'BELFRY 1',gen:[211,50,30,{rooms:10,chests:3}]},
+  bell2:{kind:'dun',name:'鐘楼 最上層',a:3,ch:2,title:'BELFRY 2',boss:'saint',gen:[241,42,26,{rooms:8,chests:2,boss:1}]},
+  lake:{kind:'field',theme:'lake',name:'霧の湖',a:4,ch:3,title:'MIST LAKE',mid:'catfish',keeper:'渡し守'},
+  mon1:{kind:'dun',name:'沈んだ修道院 回廊',a:5,ch:3,title:'MONASTERY 1',gen:[311,54,32,{rooms:11,chests:3}]},
+  mon2:{kind:'dun',name:'沈んだ修道院 聖堂',a:5,ch:3,title:'MONASTERY 2',boss:'abbot',gen:[341,46,28,{rooms:9,chests:2,boss:1}]},
+  high:{kind:'field',theme:'snow',name:'凍てつく高地',a:6,ch:4,title:'HIGHLANDS',mid:'fgiant',keeper:'猟師'},
+  grave1:{kind:'dun',name:'巨人の墓 外郭',a:7,ch:4,title:'GIANT GRAVE 1',gen:[411,56,32,{rooms:11,chests:2}]},
+  grave2:{kind:'dun',name:'巨人の墓 玄室',a:7,ch:4,title:'GIANT GRAVE 2',boss:'gking',gen:[441,48,28,{rooms:9,chests:2,boss:1}]},
+  cath1:{kind:'dun',name:'灰の大聖堂',a:8,ch:5,title:'CATHEDRAL 1',keeper:'最後の修道女',gen:[511,56,32,{rooms:11,chests:2,camp:1}]},
+  cath2:{kind:'dun',name:'灰の大聖堂 奥殿',a:8,ch:5,title:'CATHEDRAL 2',mid:'nameless',gen:[541,52,30,{rooms:10,chests:3,mid:1}]},
+  furnace:{kind:'dun',name:'灰の王の炉',a:9,ch:5,title:'FURNACE',boss:'ashking',gen:[611,46,26,{rooms:8,chests:1,boss:1}]}
+};
+const LINKS={
+  wastes:{H:['noct'],C:['crypt1','<'],A:['lowtown','<','boss1']},
+  crypt1:{'<':['wastes','C'],'>':['crypt2','<']},crypt2:{'<':['crypt1','>']},
+  lowtown:{'<':['wastes','A'],C:['bell1','<'],A:['lake','<','boss2']},
+  bell1:{'<':['lowtown','C'],'>':['bell2','<']},bell2:{'<':['bell1','>']},
+  lake:{'<':['lowtown','A'],C:['mon1','<'],A:['high','<','boss3']},
+  mon1:{'<':['lake','C'],'>':['mon2','<']},mon2:{'<':['mon1','>']},
+  high:{'<':['lake','A'],C:['grave1','<'],A:['cath1','<','boss4']},
+  grave1:{'<':['high','C'],'>':['grave2','<']},grave2:{'<':['grave1','>']},
+  cath1:{'<':['high','A'],'>':['cath2','<']},cath2:{'<':['cath1','>'],'>':['furnace','<']},furnace:{'<':['cath2','>']}
+};
+const LOOT={crypt1:[{it:'herb',n:3},{gear:'hook'},{it:'cloth',n:2}],crypt2:[{gear:'shroud'},{it:'water',n:1}],
+  bell1:[{it:'incense',n:2},{gear:'bellham'},{it:'herb',n:3}],bell2:[{gear:'bellarm'},{it:'water',n:2}],
+  mon1:[{gear:'staffham'},{it:'elixir',n:1},{it:'herb',n:3}],mon2:[{it:'cinder',n:2},{it:'water',n:2}],
+  grave1:[{gear:'gsword'},{it:'herb',n:4}],grave2:[{gear:'knarm'},{it:'elixir',n:1}],
+  cath1:[{it:'candle',n:2},{it:'water',n:2}],cath2:[{gear:'oldsword'},{gear:'formal'},{it:'elixir',n:2}],furnace:[{it:'elixir',n:2}]};
+const MAPS={};
+for(const [k,d] of Object.entries(MAPDEF)){
+  let rows,chests=[];
+  if(k==='noct')rows=TOWN;
+  else if(k==='wastes')rows=buildWastes();
+  else if(k==='lowtown')rows=buildCity();
+  else if(k==='lake')rows=buildLake();
+  else if(k==='high')rows=buildHigh();
+  else{const r=genDungeon(...d.gen);rows=r.rows;chests=r.chests}
+  chests.forEach((c,i)=>Object.assign(c,(LOOT[k]||[])[i]||{it:'herb',n:2}));
+  MAPS[k]=Object.assign({rows,chests,h:rows.length,w:Math.max(...rows.map(r=>r.length))},d);
+}
+const tileAt=(m,x,y)=>(y<0||y>=m.h||x<0||x>=m.w)?' ':(m.rows[y][x]||' ');
+function findTile(mk,c){const m=MAPS[mk];for(let y=0;y<m.h;y++){const x=m.rows[y].indexOf(c);if(x>=0)return[x,y]}return null}
+const SPECIAL='<>CAH*$BMh';
+const THEME={
+  ash:{'.':'g1',',':'g2',T:'tr',Y:'dt','^':'mt','~':'wa',';':'sw',':':'rd','=':'br','+':'gv'},
+  city:{'.':'ct',':':'cr','#':'bw','%':'rb',Y:'dt','=':'br'},
+  lake:{'.':'lk','"':'rdd',',':'g2','~':'wa',T:'tr',':':'rd','=':'br'},
+  snow:{'.':'sn','_':'ic',',':'sn2','^':'mt2',T:'tr',':':'rd2','=':'br'},
+  dun:{'#':'wl','.':'fl'}
+};
+const SPC={H:'tw',C:'sp',A:'sp','<':'tw','>':'tw','*':'cp','$':'ch',B:'bs',M:'bs',h:'np','%':'bs'};
+
+/* ===== state / messages / menus / render ===== */
+const scr=$('scr'),pad=$('pad'),stage=$('stage'),app=$('app'),cap=$('cap');
+const SAVE='ashenrite.save.v3',CONF='ashenrite.conf.v2';
+const touch=matchMedia('(pointer:coarse)').matches;
+const SPEEDS=[['瞬間',0],['速い',14],['普通',32],['遅い',60]];
+const PADS=[['auto','自動'],['on','表示'],['off','非表示']];
+let conf=Object.assign({mode:innerWidth<720?'sp':'pc',color:true,pad:'auto',speed:2},ls.get(CONF)||{});
+const DT=()=>window.__DT??1;
+let S=null,B=null,lock=false,CH=.55;
+const V={hp:0,mp:0};
+const M=[];
+const msg={pages:[],text:'',shown:0,wait:false,active:false,auto:false,done:null,timer:0,at:0};
+const P=()=>S.p;
+const EM=()=>P().mhp-P().st.rot;
+function ST(){
+  const p=P(),w=GEAR[p.wp],a=GEAR[p.ar],s=p.st,ash=1-.15*s.ash;
+  return{at:Math.round((p.at+w.at)*ash*(s.pact?1.5:1)),df:Math.round((p.df+a.df)*(s.chl?.8:1)),ag:Math.round(p.ag*(s.chl?.5:1)*ash),res:a.res};
+}
+function newGame(){return{scene:'field',map:'noct',x:15,y:10,dir:'up',safe:6,flags:{},seen:{},camp:{map:'noct',x:7,y:5},kills:{},time:0,
+  stat:{steps:0,battles:0,turns:0,deaths:0,rests:0,pages:0,chars:0,auto:0,cmds:0,menus:0},
+  p:{name:'レン',lv:1,hp:34,mhp:34,mp:8,mmp:8,at:6,df:3,ag:6,exp:0,g:30,wp:'rust',ar:'cloak',gear:['rust','cloak'],items:{herb:3,firepot:1},st:{cut:0,rot:0,rotOn:0,wsp:0,chl:0,ash:0,cur:0,pact:0}}}}
+const dims=()=>conf.mode==='pc'
+  ?{main:[41,17],stat:[18,8],cmd:[18,7],msg:[62,4],title:[62,23],cols:64,rows:26}
+  :{main:[31,11],stat:[31,2],msg:[31,3],title:[31,20],cols:33,rows:22};
+const curMap=()=>MAPS[S.map];
+function place(){
+  const m=curMap();
+  if(m.kind!=='field')return m.name;
+  const t=tileAt(m,S.x,S.y);
+  if(S.map==='wastes'){if(t==='T')return '黒い森';if(t===';')return '腐れ沼';if(S.x>=10&&S.x<=22&&S.y>=11&&S.y<=15)return '北の墓地'}
+  return m.name;
+}
+const padShown=()=>conf.pad==='on'||(conf.pad==='auto'&&(conf.mode==='sp'||touch));
+
+/* ---- messages ---- */
+function say(items,done,auto){
+  const [w,h]=dims().msg;
+  msg.pages=[];
+  for(const it of [].concat(items)){
+    if(it==null)continue;
+    const o=typeof it==='string'?{t:it}:it;
+    if(!o.t){msg.pages.push({t:'',fx:o.fx,skip:1});continue}
+    const lines=wrap(o.t,w);
+    for(let i=0;i<lines.length;i+=h)msg.pages.push({t:lines.slice(i,i+h).join('\n'),fx:i?null:o.fx});
+  }
+  msg.done=done||null;msg.auto=!!auto;msg.active=true;nextPage();
+}
+function nextPage(){
+  clearInterval(msg.timer);clearTimeout(msg.at);
+  let pg=msg.pages.shift();
+  while(pg&&pg.skip){if(pg.fx)pg.fx();pg=msg.pages.shift()}
+  if(!pg){msg.active=false;msg.wait=false;const d=msg.done;msg.done=null;render();if(d)d();return}
+  if(pg.fx)pg.fx();
+  if(S){S.stat.pages++;S.stat.chars+=pg.t.length;if(msg.auto)S.stat.auto++}
+  msg.text=pg.t;msg.shown=0;msg.wait=false;
+  const sp=SPEEDS[conf.speed][1]*DT();
+  if(!sp)return pageDone();
+  render();
+  msg.timer=setInterval(()=>{msg.shown++;if(msg.shown>=msg.text.length)pageDone();else renderMsg()},sp);
+}
+function pageDone(){
+  clearInterval(msg.timer);msg.shown=msg.text.length;msg.wait=true;render();
+  if(msg.auto)msg.at=setTimeout(nextPage,(conf.speed?560:760)*DT());
+}
+function note(t){clearInterval(msg.timer);msg.active=false;msg.text=wrap(t,dims().msg[0]).slice(0,dims().msg[1]).join('\n');msg.shown=msg.text.length}
+
+/* ---- menus ---- */
+function open(m){m.i=m.i||0;M.push(m);if(S)S.stat.menus++;render()}
+function closeAll(){M.length=0}
+const back=()=>{M.pop();render()};
+const topM=()=>M[M.length-1];
+const listM=()=>[...M].reverse().find(m=>!m.kind);
+function menuInput(m,a){
+  if(m.kind==='settings')return settingsInput(m,a);
+  if(m.kind==='status'){if(a==='ok'||a==='cancel')back();return}
+  if(m.kind==='target')return targetInput(m,a);
+  const n=m.items.length,c=m.cols||1;
+  if(a==='up')m.i=(m.i-c+n)%n;
+  else if(a==='down')m.i=(m.i+c)%n;
+  else if((a==='left'||a==='right')&&c>1){const j=m.i%2?m.i-1:m.i+1;if(j<n)m.i=j}
+  else if(a==='ok'){const it=m.items[m.i];if(it.off)return it.why&&say(it.why);if(S)S.stat.cmds++;return it.f()}
+  else if(a==='cancel'&&m.cancel!==false){M.pop();render();if(m.onCancel)m.onCancel();return}
+  render();
+}
+const SET=[
+  {k:'表示モード',v:()=>conf.mode==='pc'?'PC':'スマホ',c:()=>{conf.mode=conf.mode==='pc'?'sp':'pc'}},
+  {k:'色',v:()=>conf.color?'ON':'OFF',c:()=>{conf.color=!conf.color}},
+  {k:'パッド',v:()=>PADS.find(x=>x[0]===conf.pad)[1],c:d=>{const i=PADS.findIndex(x=>x[0]===conf.pad);conf.pad=PADS[(i+d+PADS.length)%PADS.length][0]}},
+  {k:'文字の速さ',v:()=>SPEEDS[conf.speed][0],c:d=>{conf.speed=(conf.speed+d+SPEEDS.length)%SPEEDS.length}},
+  {k:'もどる'}
+];
+function settingsInput(m,a){
+  const it=SET[m.i];
+  if(a==='up')m.i=(m.i+SET.length-1)%SET.length;
+  else if(a==='down')m.i=(m.i+1)%SET.length;
+  else if((a==='left'||a==='right'||a==='ok')&&it.c){it.c(a==='left'?-1:1);ls.set(CONF,conf)}
+  else if(a==='cancel'||a==='ok'){M.pop()}
+  render();
+}
+
+/* ---- render ---- */
+function box(id,title,w,h,lines,cls,extra){
+  let top='+-'+(title?' '+title+' ':'');top+='-'.repeat(Math.max(0,w+1-top.length))+'+';
+  const side=Array(h).fill('|').join('\n');
+  let body='';for(let i=0;i<h;i++)body+=`<div class="ln">${lines[i]||' '}</div>`;
+  return `<div class="box ${cls||''}"><div class="edge">${esc(top)}</div><div class="mid"><div class="side">${side}</div><div class="body" id="b-${id}" style="width:${w}ch">${body}${extra||''}</div><div class="side">${side}</div></div><div class="edge">+${'-'.repeat(w)}+</div></div>`;
+}
+function menuLines(m,w,h){
+  const idx=M.indexOf(m),c=m.cols||1,cw=Math.floor(w/c),out=[],live=m===topM();
+  const rows=Math.ceil(m.items.length/c),cr=Math.floor(m.i/c);
+  const st=h&&rows>h?Math.max(0,Math.min(rows-h,cr-(h>>1))):0;
+  for(let r=st;r<rows&&(!h||r<st+h);r++){
+    let row='';
+    for(let j=0;j<c&&r*c+j<m.items.length;j++){
+      const k=r*c+j,it=m.items[k];
+      const cur=k===m.i?(live?'<span class="cur">&gt;</span>':'<span class="dim">&gt;</span>'):' ';
+      row+=`<span class="mi${it.off?' off':''}" data-m="${idx}" data-i="${k}">${cur}${esc(padR(' '+it.t,cw-1))}</span>`;
+    }
+    out.push(row);
+  }
+  return out;
+}
+const bar=(r,n)=>{const k=Math.max(0,Math.min(n-2,Math.ceil(r*(n-2))));return '['+'#'.repeat(k)+'.'.repeat(n-2-k)+']'};
+function ailHtml(st,tight){
+  const a=[],s=tight?'':' ',c={cut:'c-bl',rot:'c-rot',wsp:'c-mad',chl:'c-chl',ash:'c-ash',cur:'c-cur'};
+  for(const k of ['cut','wsp','chl','ash'])if(st[k]>0)a.push(`<span class="${c[k]}">${AIL1[k]}${st[k]}</span>`);
+  if(st.rotOn)a.push('<span class="c-rot">腐</span>');
+  if(st.cur)a.push('<span class="c-cur">呪</span>');
+  if(st.pact)a.push('<span class="c-bl">契</span>');
+  return a.join(s);
+}
+function statLines(w){
+  const p=P(),em=EM(),hpv=B?V.hp:p.hp,mpv=B?V.mp:p.mp,lo=hpv<=em/4?'lo':'',nx=need(p.lv)-p.exp,ail=ailHtml(p.st,conf.mode!=='pc');
+  const hp=`<span class="${lo}">`,emS=p.st.rot?`<span class="c-rot">${em}</span>`:em;
+  if(conf.mode==='pc')return[
+    ' '+esc(padR(p.name,9))+'LV'+padL(p.lv,5),
+    hp+' HP'+padL(hpv+'/',14-String(em).length)+'</span>'+emS,
+    hp+' '+bar(hpv/em,16)+'</span>',
+    ' MP'+padL(mpv+'/'+p.mmp,14),
+    ' '+bar(mpv/p.mmp,16),
+    ' 銀'+padL(p.g,14),
+    ' NEXT'+padL(nx,12),
+    ' '+(ail||'<span class="dim">異常なし</span>')];
+  return[
+    esc(padR(p.name,6))+'LV'+padL(p.lv,3)+hp+'  HP'+padL(hpv+'/'+em,7)+'</span> MP'+padL(mpv+'/'+p.mmp,6),
+    '銀'+padL(p.g,6)+'  NEXT'+padL(nx,5)+'  '+ail];
+}
+const lit=(x,y)=>(x-S.x)**2+(y-S.y)**2<=20;
+function look(){
+  const m=curMap();if(m.kind!=='dun')return;
+  if(!S.seen[S.map])S.seen[S.map]=Array(m.w*m.h).fill(0);
+  const sn=S.seen[S.map];
+  for(let y=S.y-5;y<=S.y+5;y++)for(let x=S.x-5;x<=S.x+5;x++)if(x>=0&&y>=0&&x<m.w&&y<m.h&&lit(x,y))sn[y*m.w+x]=1;
+}
+function tile(mk,x,y){
+  let c=tileAt(MAPS[mk],x,y);
+  if(c==='$'&&S.flags['c_'+mk+x+'_'+y])c='.';
+  else if(c==='B'&&S.flags['b_'+mk])c='.';
+  else if(c==='M'&&S.flags['m_'+mk])c=MAPS[mk].kind==='dun'?'.':':';
+  return c;
+}
+function tcls(c,mk){
+  const m=MAPS[mk];
+  if(m.kind==='town'){if(c==='.')return 'fl';if(c==='+')return 'bd';if(/[a-z]/.test(c))return 'np';if(/[A-XZ]/.test(c))return 'sg';return {',':'g2',Y:'dt','~':'wa',':':'rd','#':'wl','|':'bd','-':'bd'}[c]||''}
+  if(SPC[c])return SPC[c];
+  return (m.kind==='dun'?THEME.dun:THEME[m.theme])[c]||'';
+}
+function mapLines(w,h){
+  const mk=S.map,m=curMap(),dark=m.kind==='dun',seen=dark?S.seen[mk]:null;
+  const ox=m.w<=w?-((w-m.w)>>1):clamp(S.x-(w>>1),0,m.w-w);
+  const oy=m.h<=h?-((h-m.h)>>1):clamp(S.y-(h>>1),0,m.h-h);
+  const out=[];
+  for(let r=0;r<h;r++){
+    let line='',cur=null,run='';
+    const flush=()=>{if(run)line+=cur?`<span class="k-${cur}">${esc(run)}</span>`:esc(run)};
+    for(let c=0;c<w;c++){
+      const x=ox+c,y=oy+r;
+      let ch=tile(mk,x,y),k;
+      if(x===S.x&&y===S.y){ch='@';k='pl'}
+      else if(dark&&!lit(x,y)){if(seen&&seen[y*m.w+x])k='mem';else{ch=' ';k=''}}
+      else k=tcls(ch,mk);
+      if(k!==cur){flush();cur=k;run=''}
+      run+=ch;
+    }
+    flush();out.push(line);
+  }
+  return out;
+}
+function foeLabel(f,single){return single?f.e.n:f.e.s+(f.tag||'')}
+function battleLines(w,h){
+  const fs=B.foes.filter(f=>!f.gone&&!f.hidden),out=Array(h).fill('');
+  if(!fs.length)return out;
+  const single=fs.length===1,tg=topM()&&topM().kind==='target'?B.foes[topM().list[topM().i]]:null;
+  const aw=fs.map(f=>Math.max(...f.e.art.map(l=>l.length)));
+  const tot=aw.reduce((a,b)=>a+b,0),gap=Math.max(0,Math.floor((w-tot)/(fs.length+1)));
+  const xs=[];let x=gap+Math.max(0,Math.floor((w-tot-gap*(fs.length+1))/2));
+  for(const a of aw){xs.push(x);x+=a+gap}
+  const ah=Math.max(...fs.map(f=>f.e.art.length)),top=Math.max(0,h-ah-3-(h>12?1:0));
+  const lineAt=(cells)=>{let s='',col=0;for(const c of cells){if(c.x>col){s+=' '.repeat(c.x-col);col=c.x}s+=c.h;col+=c.w}return s};
+  for(let r=0;r<ah;r++){
+    const cells=[];
+    fs.forEach((f,i)=>{const l=f.e.art[r-(ah-f.e.art.length)];if(l==null)return;
+      const cls='en'+(f.vhp<=0?' gone':f.fx==='hit'?' hit':'');
+      cells.push({x:xs[i],w:l.length,h:`<span class="${cls}" style="--ec:${f.e.c}">${esc(l)}</span>`})});
+    out[top+r]=lineAt(cells);
+  }
+  const slot=i=>{const l=i?Math.floor((xs[i-1]+aw[i-1]+xs[i])/2)+1:0,rr=i<fs.length-1?Math.floor((xs[i]+aw[i]+xs[i+1])/2):w;return[l,rr]};
+  const centered=(i,txt,html)=>{const [l,r]=slot(i),sw=r-l,t=cut(txt,sw),dx=l+Math.max(0,(sw-dw(t))>>1);return{x:dx,w:dw(t),h:html?html(t):esc(t)}};
+  const nameRow=[],barRow=[],tagRow=[];
+  fs.forEach((f,i)=>{
+    if(f.vhp<=0)return;
+    const isT=tg===f;
+    nameRow.push(centered(i,foeLabel(f,single),t=>isT?`<span class="cur2">${esc(t)}</span>`:esc(t)));
+    const [sl,sr]=slot(i),bw=single?14:Math.max(5,Math.min(aw[i]+2,10,sr-sl));
+    barRow.push(centered(i,bar(f.vhp/f.mhp,bw),t=>`<span class="dim">${t}</span>`));
+    const tags=[];
+    if(isT)tags.push('^');
+    if(f.tele)tags.push('!');
+    for(const k of ['cut','rot','wsp','chl','ash'])if(f.st[k]>0)tags.push(AIL1[k]);
+    if(tags.length)tagRow.push(centered(i,tags.join(''),t=>t.replace(/\^/,'<span class="cur">^</span>').replace(/!/,'<span class="lo">!</span>')));
+  });
+  out[top+ah]=lineAt(nameRow);out[top+ah+1]=lineAt(barRow);out[top+ah+2]=lineAt(tagRow);
+  return out;
+}
+function weakInfo(f){
+  const n=S.kills[f.k]||0,e=f.e;
+  if(n<3&&!e.boss)return `弱点 ？？？（あと${3-n}体）`;
+  const wk=Object.keys(e.wk||{}).map(k=>EL[k]).join(''),rs=Object.keys(e.rs||{}).map(k=>EL[k]).join('');
+  return `弱:${wk||'-'} 耐:${rs||'-'}`;
+}
+function statusLines(w){
+  const p=P(),s=ST(),wp=GEAR[p.wp],ar=GEAR[p.ar],pc=conf.mode==='pc';
+  const L=[['LV',p.lv],['攻撃力',s.at],['HP',p.hp+'/'+EM()],['防御力',s.df],['MP',p.mp+'/'+p.mmp],['素早さ',s.ag],['EXP',p.exp],['銀',p.g],['NEXT',need(p.lv)-p.exp],['倒した数',Object.values(S.kills).reduce((a,b)=>a+b,0)]];
+  const cell=(kv,j)=>pc?padR(kv[0],10)+padL(String(kv[1]),j?8:9):j?padR(kv[0],8)+padL(String(kv[1]),6):padR(kv[0],7)+padL(String(kv[1]),7);
+  const out=[' '+esc(p.name)+'  <span class="dim">葬送人</span>',' <span class="dim">'+'-'.repeat(w-2)+'</span>'];
+  for(let i=0;i<L.length;i+=2)out.push(' '+esc(cell(L[i],0)+(pc?'  ':' ')+cell(L[i+1],1)));
+  const wd=wp.n+'('+EL[wp.t]+(wp.ail?'・'+AIL[wp.ail[0]]:'')+')';
+  const ad=ar.n+(ar.res?'('+AIL[ar.res]+'耐性)':'');
+  if(pc)out.push('',' <span class="dim">装備</span>');
+  out.push(esc((pc?'  ':' ')+'武 '+wd),esc((pc?'  ':' ')+'防 '+ad));
+  const ail=ailHtml(p.st);
+  if(pc)out.push('',' 状態  '+(ail||'<span class="dim">異常なし</span>'));
+  return out;
+}
+function settingsLines(w,m){
+  const L=['',' SETTINGS',' <span class="dim">'+'-'.repeat(Math.min(w-2,27))+'</span>',''],idx=M.indexOf(m);
+  SET.forEach((s,i)=>{
+    const cur=m.i===i?'<span class="cur">&gt;</span>':' ';
+    const t=s.v?padR(s.k,12)+'< '+padR(s.v(),6)+' >':s.k;
+    L.push(`<span class="mi" data-m="${idx}" data-i="${i}"> ${cur} ${esc(t)}</span>`);
+  });
+  L.push('','<span class="dim">'+esc(conf.mode==='pc'?'  左右キーで変更  Z:決定  X:もどる':'  < > で変更  B:もどる')+'</span>');
+  if(conf.pad==='off'&&touch)L.push('<span class="dim">'+esc('  非表示中は マップを タップで 移動')+'</span>');
+  return L;
+}
+const FIG={
+  A:['   _   ','  /_\\  ',' / _ \\ ','/_/ \\_\\'],S:[' ___ ','/ __|','\\__ \\','|___/'],H:[' _  _ ','| || |','| __ |','|_||_|'],
+  E:[' ___ ','| __|','| _| ','|___|'],N:[' _  _ ','| \\| |','| .` |','|_|\\_|'],R:[' ___ ','| _ \\','|   /','|_|_\\'],
+  I:[' ___ ','|_ _|',' | | ','|___|'],T:[' _____ ','|_   _|','  | |  ','  |_|  '],' ':['  ','  ','  ','  ']
+};
+const fig=s=>[0,1,2,3].map(r=>[...s].map(c=>FIG[c][r]).join(''));
+const VISTA=art(String.raw`
+       .-.
+      (   )      ___
+       '-'      /   \    +
+   +    +      | [ ] |  _|_
+  _|_  _|_  ___|     |__|_|__
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+`);
+function titleLines(w,h,m){
+  if(m&&m.kind==='settings')return settingsLines(w,m);
+  const pc=conf.mode==='pc',L=[];
+  const logo=pc?fig('ASHEN RITE'):[...fig('ASHEN'),...fig('RITE')];
+  if(pc)L.push('');
+  logo.forEach(l=>L.push(`<span class="lg">${esc(ctr(l,w))}</span>`));
+  L.push('',esc(ctr('- 葬送人の記録 -',w)));
+  if(pc)L.push('');
+  const vp=' '.repeat((w-30)>>1);
+  VISTA.forEach((l,li)=>L.push(esc(vp)+[...l].map((c,ci)=>{
+    const k=li<=2&&ci<=12?'mn':'[]'.includes(c)?'bl':c===','?'g2':'gv';
+    return c===' '?' ':`<span class="k-${k}">${esc(c)}</span>`}).join('')));
+  L.push('');
+  const lp=' '.repeat((w-14)>>1),idx=M.indexOf(m);
+  m.items.forEach((it,i)=>L.push(esc(lp)+`<span class="mi${it.off?' off':''}" data-m="${idx}" data-i="${i}">${i===m.i?'<span class="cur">&gt;</span>':' '} ${esc(padR(it.t,12))}</span>`));
+  if(pc)L.push('','<span class="dim">'+esc(ctr('(c) 2026  v0.3',w))+'</span>');
+  return L;
+}
+function legend(w){
+  const s=(c,k)=>`<span class="k-${k}">${esc(c)}</span>`,m=curMap();
+  const head=[' '+esc(place()),' <span class="dim">'+'-'.repeat(w-2)+'</span>'];
+  if(m.kind==='town')return[...head,` ${s('@','pl')} 自分    ${s('a','np')} 人`,` ${s('+','bd')} 建物    ${s('~','wa')} 淀み`,` ${s(':','rd')} 道      ${s('Y','dt')} 枯木`,'',' <span class="dim">下の門から外へ</span>'];
+  if(m.kind==='dun')return[...head,` ${s('@','pl')} 自分    ${s('$','ch')} 棺`,` ${s('<','tw')} 戻る    ${s('>','tw')} 奥へ`,` ${s('*','cp')} 灯火    ${s('M','bs')} 強敵`,` ${s('B','bs')} 主`,' <span class="dim">灯りは 届かない</span>'];
+  const t=THEME[m.theme];
+  return[...head,` ${s('@','pl')} 自分    ${s('*','cp')} 灯火`,` ${s('C','sp')} 入口    ${s('A','sp')} 門`,` ${s('M','bs')} 強敵    ${s('<','tw')} 戻る`,m.theme==='ash'?` ${s('H','tw')} 村      ${s('+','gv')} 墓`:m.theme==='city'?` ${s('#','bw')} 廃屋    ${s('%','rb')} 瓦礫`:m.theme==='lake'?` ${s('~','wa')} 湖      ${s('"','rdd')} 葦`:` ${s('_','ic')} 氷      ${s('^','mt2')} 岩山`,''];
+}
+const msgLines=()=>msg.text.slice(0,msg.shown).split('\n').map(esc);
+const moreMark=()=>msg.active&&msg.wait&&!msg.auto?'<span class="more cur">v</span>':'';
+function renderMsg(){
+  if(window.__norender)return;
+  const b=$('b-msg');if(!b)return;
+  const h=dims().msg[1],L=msgLines();let s='';
+  for(let i=0;i<h;i++)s+=`<div class="ln">${L[i]||' '}</div>`;
+  b.innerHTML=s+moreMark();
+}
+function targetLines(w){
+  const m=topM(),f=B.foes[m.list[m.i]];
+  return[' '+esc(cut(f.e.n,w-1)),' '+esc(weakInfo(f)),f.tele?' <span class="lo">!何かを 狙っている</span>':'',conf.mode==='pc'?'':'<span class="dim"> &lt; &gt; で選ぶ  A:決定</span>'];
+}
+function render(){
+  if(window.__norender)return;
+  document.body.className=conf.color?'pal-color':'pal-mono';
+  const pc=conf.mode==='pc',d=dims(),top=topM();
+  scr.className=pc?'pc':'sp';
+  pad.hidden=!padShown();
+  let h='';
+  if(!S||S.scene==='title'){
+    h=box('t','ASHEN RITE',d.title[0],d.title[1],titleLines(d.title[0],d.title[1],top),'mainb');
+  }else if(S.scene==='end'){
+    h=box('t','ASHEN RITE',d.title[0],d.title[1],endLines(d.title[0],d.title[1]),'mainb');
+  }else{
+    const [mw,mh]=d.main;
+    let main,mt;
+    if(top&&top.kind==='status'){main=statusLines(mw);mt='STATUS'}
+    else if(top&&top.kind==='settings'){main=settingsLines(mw,top);mt='SETTINGS'}
+    else if(S.scene==='battle'){main=battleLines(mw,mh);mt=B.boss?'BOSS':B.mid?'STRONG FOE':'BATTLE'}
+    else if(S.scene==='over'){main=Array(mh>>1).fill('').concat([`<span class="k-bs">${esc(ctr('灰 に 還 る',mw))}</span>`]);mt='...'}
+    else{main=mapLines(mw,mh);mt=curMap().title}
+    const mainB=box('m',mt,mw,mh,main,'mainb');
+    const statB=box('s','STATUS',d.stat[0],d.stat[1],statLines(d.stat[0]),'statb');
+    const lm=listM(),tgt=top&&top.kind==='target';
+    const inMsg=!pc&&S.scene==='battle'&&!msg.active&&(tgt||(lm&&lm===top&&lm.main));
+    const msgB=box('msg','',d.msg[0],d.msg[1],inMsg?(tgt?targetLines(d.msg[0]):menuLines(lm,d.msg[0])):msgLines(),'',inMsg?'':moreMark());
+    if(pc){
+      let cl,ct='INFO';
+      if(tgt){cl=targetLines(d.cmd[0]);ct='TARGET'}
+      else if(lm){cl=menuLines(lm,d.cmd[0],d.cmd[1]);ct=lm.title||'COMMAND'}
+      else if(S.scene==='battle'){cl=['',...B.foes.filter(f=>!f.dead&&!f.hidden).slice(0,3).map(f=>' '+esc(cut(foeLabel(f,false),14))+(f.tele?' <span class="lo">!</span>':''))];ct='ENEMY'}
+      else cl=legend(d.cmd[0]);
+      h=`<div class="top">${mainB}<div class="col">${statB}${box('c',ct,d.cmd[0],d.cmd[1],cl)}</div></div>${msgB}<div class="hint">${esc(' [矢印/WASD] 移動  [Z/Enter] 決定  [X/Esc] メニュー・もどる')}</div>`;
+    }else{
+      let ov='';
+      if(lm&&lm===top&&!lm.main){
+        const oh=Math.min(lm.items.length,mh);
+        const ow=Math.min(mw-1,Math.max(dw(lm.title||'')+4,...lm.items.map(it=>dw(it.t)))+3);
+        ov=`<div class="ov">${box('o',lm.title||'',ow,oh,menuLines(lm,ow,oh))}</div>`;
+      }
+      h=statB+`<div class="wrap">${mainB}${ov}</div>`+msgB;
+    }
+  }
+  scr.innerHTML=h;
+  fit();
+}
+function measure(){
+  const s=document.createElement('span');
+  s.style.cssText='position:absolute;visibility:hidden;font-size:100px;white-space:pre';
+  s.textContent='0'.repeat(20);scr.appendChild(s);
+  CH=s.getBoundingClientRect().width/2000||.55;s.remove();
+}
+function fit(){
+  const d=dims(),pc=conf.mode==='pc';
+  const aw=Math.min(app.clientWidth-16,pc?1500:560);
+  const ph=pad.hidden?0:pad.offsetHeight+8;
+  const ah=innerHeight-ph-cap.offsetHeight-36;
+  const byW=aw/(d.cols*CH),byH=ah/((d.rows+(pc?1:0))*1.25);
+  const fs=Math.max(7,Math.min(byW,Math.max(byH,11),pc?24:26));
+  scr.style.fontSize=Math.floor(fs*10)/10+'px';
+}
+const fx=(cls,ms)=>{if(window.__norender)return;stage.classList.add(cls);setTimeout(()=>stage.classList.remove(cls),ms)};
+
+/* ===== field / town / story ===== */
+let lastMove=0;
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function walkable(c,m){
+  if(m.kind==='town')return '.,:'.includes(c);
+  if(m.kind==='dun')return '.<>'.includes(c);
+  return '.,"_T;:=<CH'.includes(c);
+}
+function bumpable(c,m){
+  if(m.kind==='town')return /[a-z]/.test(c)||/[A-XZ]/.test(c);
+  if(m.kind==='dun')return '$BM*'.includes(c);
+  return '*Mh A'.includes(c)&&c!==' ';
+}
+const INTRO={
+  wastes:['灰色の 風が 吹いている。 遠くで 鴉が 鳴いた。','（北の 墓地に 地下墓所の 入口が ある）'],
+  crypt1:['地下墓所へ 降りた。 湿った 黴の 匂い。 灯りは 足元しか 照らさない。'],
+  crypt2:['空気が 重い。 奥で 何かが 骨を 噛む 音がする。'],
+  lowtown:['― 第二章 「鐘楼の街」 ―','鐘楼の街 ヘルム。 鐘が 鳴らなくなってから、 街は 疫病に 沈んだ。','（入口の 灯火で 鐘番の 老人が 休ませてくれる）'],
+  bell1:['鐘楼の 中は 煤で 黒く 染まっている。 上の 方から 歌声が 聞こえる。'],
+  lake:['― 第三章 「霧の湖」 ―','湖は 霧に 覆われ、 沈んだ 修道院の 尖塔だけが 水面から 覗いている。','（岸辺の 灯火に 渡し守が いる）'],
+  mon1:['修道院の 回廊は 膝まで 水に 浸かっている。'],
+  high:['― 第四章 「凍てつく高地」 ―','雪が 灰と 混じって 降っている。 巨人の 墓は この 高地の 奥に ある。','（麓の 灯火に 猟師が 住みついている）'],
+  grave1:['巨人の 墓。 柱の 一本一本が 人の 背丈の 何倍も ある。'],
+  cath1:['― 第五章 「灰の大聖堂」 ―','大聖堂の 中は 灰で 満ちていた。 奥から 熱が 伝わってくる。','（入口の 灯火で 最後の 修道女が 待っている）'],
+  cath2:['奥殿。 名の 削られた 墓碑が 並んでいる。'],
+  furnace:['灰の王の炉。 この 国の 全ての 灰は ここから 生まれた。']
+};
+const LOCKMSG={boss1:'東の 門は 灰色の 錠で 閉ざされている。 地下墓所の 番人が 鍵を 持っているらしい。',boss2:'東門は 固く 閉ざされている。 鐘楼の 上で 何かが 鍵を 握っている。',boss3:'北東の 門は 凍りついている。 修道院の 奥に 手がかりが ありそうだ。',boss4:'大聖堂へ 続く 門は 巨大な 石で 塞がれている。 巨人の 墓の 主を 葬らねば。'};
+const BOSSES={
+  warden:{keys:['warden'],flag:'boss1',pre:['巨大な 影が 骨を 軋ませて 立ち上がった……'],post:['灰の中に 鈍く光る 鍵が 残されていた。','灰の鍵を 手に入れた。 荒野の 東の 門が 開くはずだ。']},
+  saint:{keys:['saint','bell'],flag:'boss2',pre:['錆びた 大鐘の 下に、 白い 衣の 女が 立っている。','* 聖女「鐘を 鳴らさねば。 鳴らさねば 皆が 起きてしまう……」'],post:['聖女の 手から 鐘の舌が 落ちた。','鐘の舌を 手に入れた。 街の 東門の 錠が 外れる 音がした。']},
+  abbot:{keys:['tentacle','abbot','tentacle'],flag:'boss3',pre:['水没した 祭壇の 上に、 院長が 浮かんでいる。','* 院長「湖は 全てを 抱く。 あなたも 抱かれなさい。」'],post:['院長は 湖底へ 沈んでいった。','凍った 聖印を 手に入れた。 湖の 北東の 門が 開いた。']},
+  gking:{keys:['garm','gking','garm'],flag:'boss4',pre:['玄室の 奥で、 巨大な 骸が 身を 起こした。','（王の 両腕が 別の 意志を 持って 蠢いている）'],post:['巨人王の 骸が 崩れ落ちた。','巨人の 心臓石を 手に入れた。 高地の 門の 先に 大聖堂が 見える。']},
+  ashking:{keys:['ember','ashking','ember'],flag:'final',pre:['炉の 前に、 灰の 冠を 戴いた 王が 座している。','* 灰の王「葬送人よ。 お前も 灰に 還りたいか。」'],post:[]}
+};
+function fieldInput(a){
+  if(DIRS[a])return move(...DIRS[a],a);
+  if(a==='ok')return examine();
+  if(a==='cancel')return fieldMenu();
+}
+function move(dx,dy,dir){
+  const now=performance.now();if(now-lastMove<90*DT())return;lastMove=now;
+  S.dir=dir;
+  const mk=S.map,m=curMap(),nx=S.x+dx,ny=S.y+dy,t=tile(mk,nx,ny);
+  if(m.kind==='town'&&ny===m.h-1&&walkable(t,m)){S.stat.steps++;return travel(['wastes','H'])}
+  const L=LINKS[mk]&&LINKS[mk][t];
+  if(L&&t!=='*'){
+    if(L[2]&&!S.flags[L[2]])return say(LOCKMSG[L[2]]);
+    S.stat.steps++;return travel(L);
+  }
+  if(!walkable(t,m)){if(bumpable(t,m))bump(t,nx,ny);return}
+  S.x=nx;S.y=ny;msg.text='';S.stat.steps++;
+  look();render();
+  if(m.kind!=='town')maybeEncounter(t);
+}
+function travel([to,tag]){
+  closeAll();
+  if(to==='noct'){S.map='noct';S.x=15;S.y=14;S.dir='up';note('墓守の村 ノクト。 生者の 灯りは もう 数えるほどしかない。');return render()}
+  const [tx,ty]=findTile(to,tag),m=MAPS[to];
+  S.map=to;
+  for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const c=tile(to,tx+dx,ty+dy);if(walkable(c,m)&&!SPECIAL.includes(c)){S.x=tx+dx;S.y=ty+dy;break}}
+  S.safe=3;look();
+  if(!S.flags['v_'+to]&&INTRO[to]){S.flags['v_'+to]=1;msg.text='';render();return say(INTRO[to])}
+  note(m.name);render();
+}
+function examine(){
+  const [dx,dy]=DIRS[S.dir],m=curMap(),t=tile(S.map,S.x+dx,S.y+dy);
+  if(bumpable(t,m))return bump(t,S.x+dx,S.y+dy);
+  say(m.kind==='dun'?'冷たい 石の床だ。 骨の欠片が 散らばっている。':'足元を 調べた。 灰が 薄く 積もっている。');
+}
+function bump(c,x,y){
+  const m=curMap(),f=S.flags,p=P();
+  if(c==='*')return camp();
+  if(c==='$')return openChest(x,y);
+  if(c==='M'){const k=m.mid;return say(`${E[k].n}が 行く手を 塞いでいる。`,()=>startBattle([k],{mid:1}))}
+  if(c==='B'){const b=BOSSES[m.boss];return say(b.pre,()=>startBattle(b.keys,{boss:m.boss}))}
+  if(c==='A'){const L=LINKS[S.map].A;return say(LOCKMSG[L[2]])}
+  if(c==='h'){
+    if(p.st.rotOn||p.st.rot){p.st.rotOn=0;p.st.rot=0;return say(['* 隠者「……腐れを 抱えているな。 ほら、 苔を 噛め。」','（腐敗が 治り、 削れた 体力が 戻った）'])}
+    return say(['* 隠者「この沼は 死体を 呑みすぎた。 蛭どもは 腐れを 運ぶ。」','* 隠者「東の 門の 先は 鐘楼の街だ。 鐘が 鳴らなくなって 久しい。」']);
+  }
+  if(m.kind!=='town')return;
+  if(c==='n')return chapel();
+  if(c==='b')return say('* 鍛冶屋「……鉄なら ある。 銀を 置いていけ。」',()=>gearShop(1));
+  if(c==='e'){
+    if(!f.elder){f.elder=1;return say(['* 老婆「……来たかい、 葬送人。」','* 老婆「北の墓地の 地下墓所で 番人が 目を覚ました。 死者が 溢れ出しているのは あいつのせいさ。」','* 老婆「番人を 葬れば 灰の鍵が 手に入る。 荒野の 東の 門を 開ける鍵だよ。」','* 老婆「その先に この国を 灰で 覆った 王が いる。 ……全ての 灰を 還しておいで。」'])}
+    if(f.boss1)return say('* 老婆「鐘楼の街へ お行き。 道中の 灯火で 休むのを 忘れるんじゃないよ。」');
+    return say('* 老婆「地下墓所の 骸骨どもに 刃は 通りにくい。 鍛冶屋の 戦鎚を 使いな。 番人の 骨継ぎは 炎で 焼けば 止まるよ。 ……それと、 墓所へ 降りるのは 荒野で 力を つけてからだ。」');
+  }
+  if(c==='v')return say('* 男「夜になると 墓の下から 爪で 引っ掻く音が するんだ……。 戸は 開けないでくれ。」');
+  if(c==='p')return say(pick(['* 巡礼者「数えろ……灰の数を……。 ひとつ 足りない……ひとつ……」','* 巡礼者「ひひ……鐘は 鳴らない。 鳴らす者が 先に 灰になったから……」']));
+  if(/[A-Z]/.test(c))return say(`看板に 「${x<16?'祈りの間':'鍛冶屋'}」 と 刻まれている。`);
+}
+function openChest(x,y){
+  const c=curMap().chests.find(o=>o.x===x&&o.y===y),p=P();
+  S.flags['c_'+S.map+x+'_'+y]=1;
+  if(c.gear){if(!p.gear.includes(c.gear))p.gear.push(c.gear);const g=GEAR[c.gear];return say(['古い 棺の 蓋を ずらした……',`${g.n}を 手に入れた。`,gearDesc(c.gear)+' （メニューの 「装備」 から）'])}
+  p.items[c.it]=(p.items[c.it]||0)+c.n;
+  say(['古い 棺の 蓋を ずらした……',`${ITM[c.it].n}を ${c.n}つ 手に入れた。`]);
+}
+function maybeEncounter(t){
+  if(S.safe>0){S.safe--;return}
+  const m=curMap();
+  const r=m.kind==='dun'?(t==='.'?1/14:0):m.theme==='city'?({'.':1/18,':':1/40}[t]||0):({'.':1/20,',':1/20,'"':1/18,'_':1/20,T:1/10,';':1/9,':':1/45}[t]||0);
+  if(R()<r)encounter();
+}
+function encounter(){
+  const m=curMap(),t=tileAt(m,S.x,S.y);
+  const keys=S.map==='wastes'&&t===';'?pick(SWAMP_FORMS):pick(FORMS[m.a]);
+  if(window.__DT===0)return startBattle(keys);
+  lock=true;let n=0;
+  const iv=setInterval(()=>{stage.classList.toggle('inv');if(++n>=6){clearInterval(iv);stage.classList.remove('inv');lock=false;startBattle(keys)}},70);
+}
+/* ---- menus ---- */
+function fieldMenu(){
+  open({title:'MENU',items:[
+    {t:'強さ',f:()=>open({kind:'status'})},
+    {t:'魔術',f:()=>spellMenu(false)},
+    {t:'道具',f:()=>itemMenu(false)},
+    {t:'装備',f:()=>equipMenu()},
+    {t:'記録',f:()=>{const ok=ls.set(SAVE,S);say(ok?'これまでの 歩みを 記録した。':'この環境では 記録できなかった。',()=>{closeAll();render()})}},
+    {t:'設定',f:()=>open({kind:'settings'})},
+    {t:'閉じる',f:()=>{closeAll();render()}}
+  ]});
+}
+const learned=()=>Object.entries(SPL).filter(([,s])=>P().lv>=s.lv);
+const mpCost=s=>Math.ceil(s.mp*(P().st.wsp?1.5:1));
+function spellMenu(bt){
+  const p=P();
+  open({title:'SPELL',items:[...learned().map(([k,s])=>{
+    const fieldOk=s.ty==='heal'||s.ty==='cure',c=mpCost(s);
+    return{t:padR(s.n,10)+padL(s.ty==='pact'?'HP':c,3),off:p.mp<c||(!bt&&!fieldOk),why:p.mp<c?'MPが 足りない。':'今は 使えない。',f:()=>{
+      if(!bt)return fieldSpell(k);
+      if(s.el&&!s.all)return chooseTarget(t=>turn({k:'spell',s:k,t}));
+      turn({k:'spell',s:k});
+    }}}),{t:'もどる',f:back}]});
+}
+function itemMenu(bt){
+  const p=P(),list=Object.entries(p.items).filter(([,n])=>n>0);
+  if(!list.length)return say('道具を 何も 持っていない。');
+  open({title:'ITEM',items:[...list.map(([k,n])=>({t:padR(ITM[k].n,10)+'x'+n,off:!bt&&k==='firepot',why:'今は 使えない。',f:()=>bt?turn({k:'item',it:k}):useItem(k,()=>{closeAll();render()},false)})),{t:'もどる',f:back}]});
+}
+function gearDesc(g){const G=GEAR[g];return G.k==='wp'?`攻撃 ${G.at} ・ ${EL[G.t]}${G.ail?` ・ ${AIL[G.ail[0]]}${Math.round(G.ail[1]*100)}%`:''}`:`防御 ${G.df}${G.res?` ・ ${AIL[G.res]}耐性`:''}`}
+function equipMenu(i){
+  const p=P();
+  open({title:'EQUIP',i:i||0,items:[
+    {t:'武 '+GEAR[p.wp].n,f:()=>gearList('wp')},
+    {t:'防 '+GEAR[p.ar].n,f:()=>gearList('ar')},
+    {t:'もどる',f:back}]});
+}
+function gearList(k){
+  const p=P();
+  open({title:k==='wp'?'WEAPON':'ARMOR',items:[...p.gear.filter(g=>GEAR[g].k===k).map(g=>({t:(p[k]===g?'E ':'  ')+GEAR[g].n,f:()=>{M.splice(-2);const t=equip(g);equipMenu(k==='wp'?0:1);say([t,gearDesc(g)])}})),{t:'もどる',f:back}]});
+}
+function equip(g){
+  const p=P(),G=GEAR[g],k=G.k,s=k==='wp'?'at':'df',b=ST()[s];
+  p[k]=g;
+  return `${G.n}を 装備した。 ${k==='wp'?'攻撃力':'防御力'} ${b} → ${ST()[s]}`;
+}
+function fieldSpell(k){
+  const p=P(),s=SPL[k],c=mpCost(s),em=EM();
+  if(s.ty==='heal'){
+    if(p.hp>=em)return say('HPは 満ちている。');
+    p.mp-=c;const h=healAmt(s.h,s.b);const a=Math.min(em-p.hp,h);
+    return say([`${p.name}は ${s.n}を 唱えた。`,{t:`HPが ${a} 回復した。`,fx:()=>{p.hp+=a}}],()=>{closeAll();render()});
+  }
+  if(!hasAil())return say('清めるべき 穢れは 無い。');
+  p.mp-=c;
+  say([`${p.name}は ${s.n}を 行った。`,{t:'身を 蝕む 穢れが 清められた。',fx:cureAll}],()=>{closeAll();render()});
+}
+const healAmt=(h,b)=>Math.round((EM()*h+b)*(P().st.cur?.5:1));
+const hasAil=()=>{const s=P().st;return s.cut||s.rotOn||s.rot||s.wsp||s.chl||s.ash||s.cur};
+function cureAll(){Object.assign(P().st,{cut:0,rot:0,rotOn:0,wsp:0,chl:0,ash:0,cur:0})}
+const CURE={cloth:['cut','裂傷'],moss:['rot','腐敗'],incense:['wsp','囁き'],cinder:['chl','凍え'],candle:['cur','呪い']};
+function useItem(k,next,bt){
+  const p=P(),n=ITM[k].n,use=()=>{p.items[k]--},em=EM();
+  if(k==='herb'||k==='elixir'){
+    if(!bt&&p.hp>=em&&(k==='herb'||p.mp>=p.mmp))return say('今は 必要ない。');
+    use();const h=Math.min(em-p.hp,k==='herb'?Math.round(em*.3*(p.st.cur?.5:1)):em);const mp=k==='elixir'?p.mmp-p.mp:0;
+    p.hp+=h;p.mp+=mp;const hv=p.hp,mv=p.mp;
+    return say([`${p.name}は ${n}を 使った。`,{t:`HPが ${h} 回復した。`+(mp?` MPが ${mp} 回復した。`:''),fx:()=>{V.hp=hv;V.mp=mv}}],next,bt);
+  }
+  if(k==='water'){
+    if(!bt&&p.mp>=p.mmp&&!p.st.ash)return say('今は 必要ない。');
+    use();const h=Math.min(p.mmp-p.mp,Math.round(p.mmp*.3));p.mp+=h;p.st.ash=0;const mv=p.mp;
+    return say([`${p.name}は ${n}を 飲んだ。`,{t:`MPが ${h} 回復した。`+(bt?'':''),fx:()=>{V.mp=mv}}],next,bt);
+  }
+  if(CURE[k]){
+    const [a,nm]=CURE[k],has=a==='rot'?(p.st.rotOn||p.st.rot):p.st[a];
+    if(!bt&&!has)return say(`${nm}には なっていない。`);
+    use();if(a==='rot'){p.st.rotOn=0;p.st.rot=0}else p.st[a]=0;
+    return say([`${p.name}は ${n}を 使った。`,has?`${nm}が 治った。`:'何も 起きなかった。'],next,bt);
+  }
+  if(k==='firepot'){use();return castAll({el:'fire',c:.6,n},`${p.name}は ${n}を 投げつけた！`,next)}
+}
+/* ---- camp / shops ---- */
+function camp(){
+  const m=curMap(),who=m.keeper||'修道女';
+  say(`* ${who}「……火に あたっていきな。」`,()=>open({title:'CAMP',items:[
+    {t:'休む',f:()=>{closeAll();rest()}},
+    {t:'品を 買う',f:()=>{closeAll();itemShop(m.ch)}},
+    {t:'装備を 買う',f:()=>{closeAll();gearShop(m.ch)}},
+    {t:'立ち去る',f:()=>{closeAll();render()}}]}));
+}
+function chapel(){
+  say('* 修道女「……灰の中で よく 生きて 戻りましたね。」',()=>open({title:'CHAPEL',items:[
+    {t:'祈って休む',f:()=>{closeAll();rest()}},
+    {t:'品を 見る',f:()=>{closeAll();itemShop(1)}},
+    {t:'立ち去る',f:()=>{closeAll();say('* 修道女「灰が あなたを 避けますように。」')}}],onCancel:()=>render()}));
+}
+function rest(){
+  const done=()=>{
+    const p=P();p.hp=p.mhp;p.mp=p.mmp;cureAll();p.st.pact=0;
+    stage.classList.remove('night');lock=false;
+    S.camp={map:S.map,x:S.x,y:S.y};S.stat.rests++;
+    const ok=ls.set(SAVE,S);
+    say(['……火の そばで、 浅い 眠りに 落ちた。','HPと MPが 回復し、 穢れが 清められた。'+(ok?' （記録した）':'')]);
+  };
+  if(window.__DT===0)return done();
+  lock=true;stage.classList.add('night');render();setTimeout(done,1200);
+}
+function itemShop(ch){
+  open({title:'SHOP',items:[...SHOP[ch].it.map(k=>({t:padR(ITM[k].n,10)+padL(ITM[k].price,4),f:()=>buyItem(k)})),{t:'やめる',f:()=>{closeAll();render()}}]});
+}
+function buyItem(k){
+  const it=ITM[k],p=P();
+  if(p.g<it.price)return say('銀が 足りない。');
+  p.g-=it.price;p.items[k]=(p.items[k]||0)+1;
+  say(`${it.n}を 買った。 （所持 ${p.items[k]}） ${it.d}`);
+}
+function gearShop(ch){
+  const p=P(),list=SHOP[ch].gear.filter(k=>!p.gear.includes(k));
+  if(!list.length)return say('……もう 売る物は 無いようだ。');
+  closeAll();
+  open({title:'GEAR',items:[...list.map(k=>({t:padR(GEAR[k].n,12)+padL(GEAR[k].price,5),f:()=>{
+    const g=GEAR[k];
+    if(p.g<g.price)return say(`銀が 足りない。 （${gearDesc(k)}）`);
+    p.g-=g.price;p.gear.push(k);
+    say([`${g.n}を 手に入れた。`,gearDesc(k)],()=>open({title:'EQUIP?',items:[
+      {t:'装備する',f:()=>{M.pop();say(equip(k),()=>gearShop(ch))}},
+      {t:'やめておく',f:()=>{M.pop();gearShop(ch)}}],onCancel:()=>gearShop(ch)}));
+  }})),{t:'やめる',f:()=>{closeAll();render()}}]});
+}
+
+/* ===== battle ===== */
+const indiv=k=>.9+((k.split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0)%21)/100;
+function mkFoe(k,a,mid){
+  const e=E[k];let st;
+  if(e.st)st=e.st.slice();
+  else if(mid){const b=AREA[Math.min(9,a+1)];st=[b[0]*4.5,b[1]*1.4,b[2]*1.3,b[3]*.8,b[4]*5,b[5]*5].map(Math.round)}
+  else{const b=AREA[a],r=ROLE[e.ro],v=indiv(k);st=[b[0]*r[0]*v,b[1]*r[1]*v,b[2]*r[2],b[3]*r[3]*v,b[4]*r[4],b[5]*r[4]].map(Math.round)}
+  return{k,e,hp:st[0],mhp:st[0],vhp:st[0],at:st[1],df:st[2],ag:st[3],ex:st[4],g:st[5],st:{cut:0,rot:0,wsp:0,chl:0,ash:0},tele:null,guard:false,dead:false,gone:false,hidden:false,fx:'',seqi:0,cyci:0,tag:''};
+}
+function tagFoes(){
+  const cnt={};B.foes.forEach(f=>{if(!f.gone)cnt[f.k]=(cnt[f.k]||0)+1});
+  const used={};B.foes.forEach(f=>{if(f.gone)return;if(cnt[f.k]>1||f.tag){if(!f.tag){used[f.k]=used[f.k]||new Set(B.foes.filter(o=>o.k===f.k&&o.tag).map(o=>o.tag));for(const L of 'ABC')if(!used[f.k].has(L)){f.tag=L;used[f.k].add(L);break}}}});
+}
+const alive=()=>B.foes.filter(f=>!f.dead);
+function startBattle(keys,o={}){
+  const m=curMap(),a=m.a??0;
+  B={foes:keys.map(k=>mkFoe(k,a,o.mid)),round:0,pdef:false,pstun:false,boss:o.boss,mid:o.mid,map:S.map};
+  tagFoes();
+  V.hp=P().hp;V.mp=P().mp;
+  S.scene='battle';closeAll();msg.text='';S.stat.battles++;
+  const names=B.foes.map(f=>f.e.n);
+  const first=B.boss?`${B.foes.find(f=>!f.e.part).e.n}が 立ちはだかった！`:B.mid?`${names[0]}が 襲いかかってきた！`:(names.length>1?`${[...new Set(names)].join('、')}が 現れた！`:`${names[0]}が 現れた！`);
+  say(first,battleMenu,true);
+}
+function battleMenu(){
+  closeAll();B.pdef=false;
+  if(P().hp<=0)return lose();
+  if(B.pstun){B.pstun=false;return say(`${P().name}は 動けない！`,()=>runRound(null),true)}
+  open({main:true,cols:2,cancel:false,items:[
+    {t:'攻撃',f:()=>chooseTarget(t=>turn({k:'atk',t}))},
+    {t:'魔術',f:()=>spellMenu(true)},
+    {t:'道具',f:()=>itemMenu(true)},
+    {t:'防御',f:()=>turn({k:'def'})},
+    {t:'逃げる',f:()=>turn({k:'run'})}
+  ]});
+}
+function chooseTarget(cb){
+  const list=B.foes.map((f,i)=>i).filter(i=>!B.foes[i].dead);
+  if(list.length===1)return cb(list[0]);
+  const last=list.indexOf(B.tgt);
+  open({kind:'target',list,i:last>=0?last:0,cb});
+}
+function targetInput(m,a){
+  const n=m.list.length;
+  if(a==='left'||a==='up')m.i=(m.i+n-1)%n;
+  else if(a==='right'||a==='down')m.i=(m.i+1)%n;
+  else if(a==='ok'){B.tgt=m.list[m.i];M.pop();S.stat.cmds++;return m.cb(B.tgt)}
+  else if(a==='cancel')return back();
+  render();
+}
+function turn(a){
+  closeAll();render();S.stat.turns++;
+  runRound(a);
+}
+function runRound(a){
+  B.round++;
+  const st=ST(),acts=[];
+  if(a)acts.push({pl:1,sp:a.k==='run'||a.k==='def'?9999:st.ag*(.8+R()*.4)*(P().st.chl?.01:1),fn:n=>playerAct(a,n)});
+  for(const f of alive())acts.push({sp:f.ag*(f.st.chl?.5:1)*(1-.15*f.st.ash)*(.8+R()*.4),fn:n=>enemyAct(f,n)});
+  acts.sort((x,y)=>y.sp-x.sp);
+  if(a&&a.k==='def'){B.pdef=true}
+  step(acts.map(x=>x.fn).concat([endRound]));
+}
+function step(seq){
+  const f=seq.shift();
+  if(!f)return battleMenu();
+  f(()=>{if(!alive().length)return win();if(P().hp<=0)return lose();if(B.fled)return;step(seq)});
+}
+const dmgCalc=(at,df)=>Math.max(1,Math.round((at-df/2)*(.85+R()*.3)));
+const mult=(f,el)=>((f.e.wk||{})[el]||1)*((f.e.rs||{})[el]||1);
+const tag=m=>m>=1.5?' 弱点を 突いた！':m<=.6?' 効きが 悪い……':'';
+const fEff=f=>({at:f.at*(1-.15*f.st.ash),df:f.df*(f.st.chl?.8:1)});
+function shieldMul(f){return f.e.shield&&B.foes.some(o=>!o.dead&&o.k===f.e.shield)?.65:1}
+function hurt(f,d,pg,text){
+  f.hp=Math.max(0,f.hp-d);const after=f.hp;
+  pg.push({t:text,fx:()=>{f.vhp=after;f.fx='hit';setTimeout(()=>{f.fx='';render()},380*DT())}});
+  if(after<=0&&!f.dead)killFoe(f,pg);
+}
+function killFoe(f,pg){
+  f.dead=true;
+  const e=f.e;
+  if(e.phase2){
+    const n=E[e.phase2];
+    pg.push({t:`${e.n}が 崩れ……灰が 渦を 巻いて 立ち上がる！`,fx:()=>{for(const o of B.foes)if(o!==f){o.dead=true;o.gone=true}}});
+    for(const o of B.foes)if(o!==f){o.dead=true}
+    Object.assign(f,mkFoe(e.phase2,0),{tag:''});f.vhp=0;f.hidden=false;
+    pg.push({t:`${n.n}が 姿を 現した！`,fx:()=>{f.vhp=f.hp}});
+    return;
+  }
+  pg.push(`${foeName(f)}を 灰に 還した。`);
+  if(e.spawn){
+    const slots=3-alive().length;
+    for(let i=0;i<Math.min(2,slots);i++){const c=mkFoe(e.spawn,B.map?MAPS[B.map].a:0);c.hidden=true;B.foes.push(c);pg.push({t:i?'':`${f.e.s}の 体から ${E[e.spawn].n}が 這い出した！`,fx:()=>{c.hidden=false;tagFoes()}})}
+  }
+  if(e.explode){const d=Math.max(1,Math.round(f.at*.8*(B.pdef?.5:1)));pHurt(d,pg,`${e.s}が 弾けた！ ${P().name}は ${d}の 炎の ダメージを 受けた！`)}
+}
+const foeName=f=>f.e.s===f.e.n||!f.tag?f.e.n:f.e.n+' '+f.tag;
+function pHurt(d,pg,text){
+  const p=P();p.hp=Math.max(0,p.hp-d);const after=p.hp;
+  pg.push({t:text,fx:()=>{V.hp=after;fx('shake',320)}});
+}
+function applyFoeAil(f,k,pg){
+  if(f.dead)return;
+  if(k==='ash')f.st.ash=Math.min(3,f.st.ash+1);else f.st[k]=k==='cut'||k==='rot'?4:3;
+  if(k==='chl')f.ag=f.ag;
+  pg.push(`${foeName(f)}は ${AIL[k]}に 侵された。`);
+}
+function pickTarget(i){let f=B.foes[i];if(!f||f.dead)f=alive()[0];return f}
+function cutCost(pg){
+  const p=P();if(!p.st.cut)return;
+  const d=Math.max(1,Math.ceil(EM()*.05));pHurt(d,pg,`裂けた 傷が 開いた。 ${d}の ダメージ。`);
+}
+function playerAct(a,next){
+  const p=P(),s=ST(),pg=[];
+  if(p.st.wsp&&a.k!=='def'&&R()<.3)return say(`${p.name}は 虚空を 見つめた……`,next,true);
+  if(a.k==='atk'){
+    let f=pickTarget(a.t);
+    const g=alive().find(o=>o.guard&&o!==f);
+    if(g){pg.push(`${foeName(g)}が ${foeName(f)}を 庇った！`);f=g;g.guard=false}
+    pg.push(`${p.name}の 攻撃！`);
+    if(f.e.evade&&R()<f.e.evade){pg.push(`${foeName(f)}は ひらりと かわした！`);cutCost(pg);return say(pg,next,true)}
+    const w=GEAR[p.wp],m=mult(f,w.t),cr=R()<1/16;
+    let d=cr?Math.round(s.at*1.5):dmgCalc(s.at,fEff(f).df);
+    d=Math.max(1,Math.round(d*m*shieldMul(f)));
+    if(cr)pg.push('急所を 捉えた！');
+    hurt(f,d,pg,`${foeName(f)}に ${d}の ダメージ！`+tag(m)+(shieldMul(f)<1?' （触手が 守っている）':''));
+    if(w.ail&&!f.dead&&R()<w.ail[1]*(f.e.boss?.5:1))applyFoeAil(f,w.ail[0],pg);
+    if(f.e.counter&&!f.dead&&R()<f.e.counter){const cd=Math.max(1,Math.round(dmgCalc(f.at*.6,s.df)*(B.pdef?.5:1)));pHurt(cd,pg,`${foeName(f)}が 反撃した！ ${cd}の ダメージ！`)}
+    cutCost(pg);
+    return say(pg,next,true);
+  }
+  if(a.k==='spell'){
+    const sp=SPL[a.s],c=mpCost(sp);p.mp-=c;const mv=p.mp;pg.push({t:`${p.name}は ${sp.n}を 唱えた！`,fx:()=>{V.mp=mv}});
+    if(sp.ty==='heal'){const em=EM(),h=Math.min(em-p.hp,healAmt(sp.h,sp.b));p.hp+=h;const hv=p.hp;pg.push({t:`HPが ${h} 回復した。`,fx:()=>{V.hp=hv}});return say(pg,next,true)}
+    if(sp.ty==='cure'){pg.push({t:'身を 蝕む 穢れが 清められた。',fx:()=>{}});cureAll();return say(pg,next,true)}
+    if(sp.ty==='pact'){const cc=Math.min(p.hp-1,Math.ceil(EM()*.15));p.st.pact=3;pHurt(cc,pg,`自らの 血を 捧げた。 ${cc}の 血と 引き換えに 力が 漲る。`);return say(pg,next,true)}
+    if(sp.all){castAll(sp,null,null,pg);cutCost(pg);return say(pg,next,true)}
+    const f=pickTarget(a.t),m=mult(f,sp.el),d=Math.max(1,Math.round((10+3.5*p.lv)*sp.c*(.9+R()*.2)*m*shieldMul(f)));
+    hurt(f,d,pg,`${foeName(f)}に ${d}の ダメージ！`+tag(m));
+    if(sp.el==='holy'||sp.el==='fire')f.holyHit=1;
+    cutCost(pg);
+    return say(pg,next,true);
+  }
+  if(a.k==='item')return useItem(a.it,next,true);
+  if(a.k==='def'){p.st.cut=Math.max(0,p.st.cut-1);return say(`${p.name}は 身を 固めた。`,next,true)}
+  if(a.k==='run'){
+    if(B.boss||B.mid)return say('逃げ道は 塞がれている！',next,true);
+    const n=alive().length,mod=Math.min(...alive().map(f=>f.e.flee||0));
+    const avg=alive().reduce((t,f)=>t+f.ag,0)/n;
+    if(R()<.55+(s.ag-avg)*.03-.1*(n-1)+mod){B.fled=true;return say(`${p.name}は 闇へ 逃げ込んだ。`,endBattle,true)}
+    return say([`${p.name}は 逃げ出した！`,'しかし 回り込まれた！'],next,true);
+  }
+}
+function castAll(sp,head,next,pgIn){
+  const p=P(),pg=pgIn||[];
+  if(head)pg.push(head);
+  for(const f of alive()){
+    const m=mult(f,sp.el),d=Math.max(1,Math.round((10+3.5*p.lv)*sp.c*(.9+R()*.2)*m*shieldMul(f)));
+    hurt(f,d,pg,`${foeName(f)}に ${d}の ダメージ！`+tag(m));
+    if(sp.el==='holy'||sp.el==='fire')f.holyHit=1;
+    if(sp.ail&&!f.dead&&R()<sp.ail[1]*(f.e.boss?.5:1))applyFoeAil(f,sp.ail[0],pg);
+  }
+  if(!pgIn)say(pg,next,true);
+}
+function applyPAil(k,rate,pg,blockable){
+  const p=P(),s=ST();
+  if(blockable&&B.pdef){pg.push(`身を 固めていたので ${AIL[k]}を 防いだ。`);return}
+  if(R()>=rate*(s.res===k?.5:1))return;
+  if(k==='rot'){if(!p.st.rotOn)pg.push({t:`${p.name}の 体が 腐り始めた……`,fx:()=>{}});p.st.rotOn=1;return}
+  if(k==='ash'){p.st.ash=Math.min(3,p.st.ash+1);pg.push(`${p.name}の 体が 灰に 蝕まれた。 （灰化 ${p.st.ash}）`);if(p.st.ash>=3){B.pstun=true;pg.push('全身が 灰に 固まり、 動けなくなった！')}return}
+  if(k==='cur'){if(!p.st.cur)pg.push(`${p.name}は 呪われた。 回復の 効き目が 半分に なる。`);p.st.cur=1;return}
+  const had=p.st[k];p.st[k]=k==='cut'?4:3;
+  if(!had)pg.push(`${p.name}は ${AIL[k]}を 負った。`);
+}
+function enemyAct(f,next){
+  if(f.dead)return next();
+  const p=P(),s=ST(),pg=[],e=f.e;
+  if(f.st.wsp&&R()<.3)return say(`${foeName(f)}は 虚ろに 立ち尽くしている。`,next,true);
+  let sk;
+  if(e.seq){sk=e.seq[f.seqi++%e.seq.length];pg.push(e.n+sk.t);if(!sk.p)return say(pg,next,true)}
+  else if(f.tele){sk=f.tele;f.tele=null;pg.push(`${foeName(f)}は ${sk.t}`)}
+  else{
+    const dead=B.foes.filter(o=>o.dead&&!o.e.boss&&o!==f);
+    const hurtAlly=alive().filter(o=>o.hp<o.mhp*.7);
+    const cand=e.cyc?[e.sk[f.cyci++%e.sk.length]]:e.sk.filter(x=>(!x.heal||hurtAlly.length)&&(!x.guard||alive().length>1)&&(!x.revive||(dead.length&&!f.revived)));
+    sk=e.cyc?cand[0]:wpick(cand.length?cand:e.sk.filter(x=>x.p));
+    if(sk.tele){f.tele=sk;return say({t:sk.tele,fx:()=>render()},next,true)}
+    if(sk.heal){const o=hurtAlly.sort((x,y)=>x.hp/x.mhp-y.hp/y.mhp)[0],h=Math.round(o.mhp*sk.heal);o.hp=Math.min(o.mhp,o.hp+h);const v=o.hp;return say([`${foeName(f)}は ${sk.t}`,{t:`${foeName(o)}の 傷が 癒えた。`,fx:()=>{o.vhp=v}}],next,true)}
+    if(sk.guard){f.guard=true;return say(`${foeName(f)}は ${sk.t}`,next,true)}
+    if(sk.revive){const o=dead[0];f.revived=1;o.dead=false;o.gone=false;o.hp=Math.round(o.mhp*.5);const v=o.hp;return say([`${foeName(f)}は ${sk.t}`,{t:`${foeName(o)}が 再び 立ち上がった！`,fx:()=>{o.vhp=v}}],next,true)}
+    pg.push(`${foeName(f)}は ${sk.t}`);
+  }
+  if(sk.drain){const d=Math.min(p.mp,Math.ceil(p.mmp*sk.drain));p.mp-=d;const mv=p.mp;pg.push({t:`MPを ${d} 奪われた。`,fx:()=>{V.mp=mv}})}
+  if(sk.p){
+    if(R()<.05){pg.push(`しかし ${p.name}は 身を かわした！`);return say(pg,next,true)}
+    const d=Math.max(1,Math.round(dmgCalc(fEff(f).at*sk.p*(f.atm||1),s.df)*(B.pdef?.5:1)));
+    pHurt(d,pg,`${p.name}は ${d}の ダメージを 受けた！`);
+    if(sk.swallow&&p.hp>0){B.pstun=true;pg.push('丸呑みにされ、 身動きが 取れない！')}
+    if(sk.ail&&p.hp>0)applyPAil(sk.ail[0],sk.ail[1],pg,!!sk.tele);
+  }
+  if(f.st.cut&&!f.dead){const d=Math.max(1,Math.ceil(f.mhp*(e.boss?.025:.05)));hurt(f,d,pg,`${foeName(f)}の 傷口から 血が 流れた。 ${d}の ダメージ。`)}
+  say(pg,next,true);
+}
+function endRound(next){
+  const p=P(),pg=[];
+  if(p.st.rotOn&&p.hp>0){const l=Math.ceil(p.mhp*.04);const before=p.st.rot;p.st.rot=Math.min(Math.floor(p.mhp*.5),p.st.rot+l);if(p.st.rot>before){p.hp=Math.min(p.hp,EM());const hv=p.hp;pg.push({t:`腐敗が 体を 蝕む。 最大HPが ${p.st.rot-before} 減った。`,fx:()=>{V.hp=hv}})}}
+  for(const k of ['cut','wsp','chl'])if(p.st[k]>0){p.st[k]--;if(!p.st[k])pg.push(`${AIL[k]}が 治まった。`)}
+  if(p.st.pact>0){p.st.pact--;if(!p.st.pact)pg.push('血の契りが 解けた。')}
+  for(const f of alive()){
+    if(f.st.rot>0){const d=Math.max(1,Math.ceil(f.mhp*.04));hurt(f,d,pg,`${foeName(f)}は 腐れに 蝕まれた。 ${d}の ダメージ。`)}
+    for(const k of ['cut','rot','wsp','chl'])if(f.st[k]>0)f.st[k]--;
+    f.guard=false;
+    if(f.e.regen&&!f.dead){if(f.holyHit)pg.push(`炎と 聖なる 力が ${f.e.n}の 骨継ぎを 止めた。`);else if(f.hp<f.mhp){const h=Math.round(f.mhp*f.e.regen);f.hp=Math.min(f.mhp,f.hp+h);const v=f.hp;pg.push({t:`${f.e.n}は 骨を 継ぎ足した。 HPが ${h} 回復した。`,fx:()=>{f.vhp=v}})}}
+    f.holyHit=0;
+    if(f.e.summon&&!f.dead&&alive().length===1&&(f.summons||0)<1&&B.round%3===0){f.summons=(f.summons||0)+1;const c=mkFoe(f.e.summon,MAPS[B.map].a);c.hidden=true;B.foes.push(c);pg.push({t:`${f.e.n}は 骸骨兵を 呼び起こした！`,fx:()=>{c.hidden=false;tagFoes()}})}
+  }
+  for(const f of B.foes)if(f.dead)f.gone=true;
+  if(!pg.length)return next();
+  say(pg,next,true);
+}
+function win(){
+  const p=P(),fs=B.foes.filter(f=>f.dead);
+  let ex=0,g=0;for(const f of fs){ex+=f.ex;g+=f.g;S.kills[f.k]=(S.kills[f.k]||0)+1}
+  const pg=[];
+  if(B.boss){const b=BOSSES[B.boss];S.flags[b.flag]=1;S.flags['b_'+B.map]=1}
+  if(B.mid)S.flags['m_'+B.map]=1;
+  if(B.boss==='ashking')return ending(ex);
+  pg.push({t:`${ex}の 経験と ${g}銀を 得た。`,fx:()=>{}});
+  p.exp+=ex;p.g+=g;
+  while(p.exp>=need(p.lv)){
+    p.lv++;
+    const gn={hp:rnd(8,10),mp:2,at:rnd(1,3),df:1+(R()<.2?1:0),ag:rnd(1,2)};
+    p.mhp+=gn.hp;p.hp+=gn.hp;p.mmp+=gn.mp;p.mp+=gn.mp;p.at+=gn.at;p.df+=gn.df;p.ag+=gn.ag;
+    const L=p.lv;
+    pg.push({t:`${p.name}は レベル${L}に 上がった。`,fx:()=>fx('lvup',1300)});
+    pg.push(`HP+${gn.hp}  MP+${gn.mp}  力+${gn.at}  守り+${gn.df}  素早さ+${gn.ag}`);
+    for(const s of Object.values(SPL))if(s.lv===L)pg.push(`魔術 「${s.n}」 を 会得した。`);
+  }
+  if(B.boss)pg.push(...BOSSES[B.boss].post);
+  say(pg,endBattle);
+}
+function endBattle(){
+  const p=P();Object.assign(p.st,{cut:0,wsp:0,chl:0,pact:0});if(p.st.ash>=3)p.st.ash=2;
+  S.scene='field';B=null;S.safe=4;closeAll();msg.text='';render();
+}
+function lose(){
+  const p=P();
+  say(`${p.name}は 膝を つき、 灰に 還った……`,()=>{
+    const base=p.lv>1?need(p.lv-1):0,lost=Math.floor((p.exp-base)/2);
+    p.exp-=lost;S.stat.deaths++;
+    S.scene='over';B=null;render();
+    say('……',()=>{
+      const c=S.camp;S.scene='field';S.map=c.map;S.x=c.x;S.y=c.y;S.dir='down';S.safe=4;
+      p.hp=p.mhp;p.mp=p.mmp;cureAll();p.st.pact=0;look();render();
+      say(['……灯火の そばで 目を 覚ました。 喉の奥に 灰の 味が 残っている。',lost?`経験の 一部が 灰に 散った。 （経験 -${lost}）`:'']);
+    });
+  });
+}
+function ending(){
+  S.scene='battle';
+  say(['灰の巨躯が 崩れ、 炉の 火が 消えた。','王国中で 歩いていた 灰が、 静かに 地に 伏していく。','……どこかで、 鐘が 鳴った。','あなたは 最後の 葬送を 終えた。'],()=>{B=null;S.scene='end';closeAll();msg.text='';ls.set(SAVE+'.clear',{time:S.time,lv:P().lv});render()});
+}
+function endLines(w,h){
+  const p=P(),t=S.time,hh=Math.floor(t/3600),mm=Math.floor(t%3600/60);
+  const pc=conf.mode==='pc',L=[];
+  const logo=pc?fig('ASHEN RITE'):[...fig('ASHEN'),...fig('RITE')];
+  L.push('');logo.forEach(l=>L.push(`<span class="lg">${esc(ctr(l,w))}</span>`));
+  L.push('',esc(ctr('- 葬送、 ここに 終わる -',w)),'');
+  const rows=[['クリア時間',`${hh}時間${mm}分`],['レベル',p.lv],['戦闘',S.stat.battles+'回'],['倒れた回数',S.stat.deaths+'回'],['葬った死者',Object.values(S.kills).reduce((a,b)=>a+b,0)+'体']];
+  rows.forEach(([k,v])=>L.push(esc(ctr(padR(k,12)+padL(String(v),10),w))));
+  L.push('','<span class="dim">'+esc(ctr('Z / A で タイトルへ',w))+'</span>');
+  return L;
+}
+
+/* ===== title / input / boot ===== */
+function titleMenu(){
+  closeAll();S=null;B=null;msg.text='';msg.active=false;
+  const has=!!ls.get(SAVE);
+  open({kind:'title',cancel:false,items:[
+    {t:'始める',f:()=>{S=newGame();closeAll();look();render();say(['……鐘が 鳴りやんで 久しい。','王国ヴァルデンを 灰の病が 覆った。 死者は 灰と化してなお、 夜ごと 墓から 這い出してくる。','あなたは 葬送人。 迷える死者を 灰へと 還す者。','（人に ぶつかると 話しかけられる。 墓守の老婆は 村の 左下の家に いる）'])}},
+    {t:'続きから',off:!has,f:()=>{S=ls.get(SAVE);S.scene='field';closeAll();look();note('記録を 読み込んだ。');render()}},
+    {t:'設定',f:()=>open({kind:'settings'})}
+  ]});
+}
+function act(a){
+  if(lock)return;
+  if(msg.active){
+    if(a==='ok'||a==='cancel'){if(!msg.wait)pageDone();else nextPage()}
+    return;
+  }
+  if(S&&S.scene==='end'){if(a==='ok'||a==='cancel')titleMenu();return}
+  const top=topM();
+  if(top)return menuInput(top,a);
+  if(S&&S.scene==='field')fieldInput(a);
+}
+const KM={ArrowUp:'up',KeyW:'up',KeyK:'up',ArrowDown:'down',KeyS:'down',KeyJ:'down',ArrowLeft:'left',KeyA:'left',KeyH:'left',ArrowRight:'right',KeyD:'right',KeyL:'right',Enter:'ok',Space:'ok',KeyZ:'ok',Escape:'cancel',KeyX:'cancel',Backspace:'cancel'};
+addEventListener('keydown',e=>{
+  const a=KM[e.code];if(!a||e.metaKey||e.ctrlKey||e.altKey)return;
+  e.preventDefault();
+  if(e.repeat&&(a==='ok'||a==='cancel'))return;
+  act(a);
+});
+let rep=0,repT=0;
+const stopRep=()=>{clearTimeout(repT);clearInterval(rep)};
+pad.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  e.preventDefault();stopRep();
+  const a=b.dataset.a;act(a);
+  if(DIRS[a])repT=setTimeout(()=>{rep=setInterval(()=>act(a),120)},260);
+});
+for(const t of ['pointerup','pointercancel','pointerleave'])pad.addEventListener(t,stopRep);
+addEventListener('pointerup',stopRep);
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+scr.addEventListener('click',e=>{
+  if(lock)return;
+  if(msg.active)return act('ok');
+  if(S&&S.scene==='end')return act('ok');
+  const el=e.target.closest('[data-i]');
+  if(el){
+    const top=topM();if(!top||+el.dataset.m!==M.length-1)return;
+    top.i=+el.dataset.i;
+    return top.kind==='settings'?settingsInput(top,'ok'):menuInput(top,'ok');
+  }
+  if(topM()&&topM().kind==='target')return act('ok');
+  if(!S||S.scene!=='field'||topM())return;
+  if(e.target.closest('.statb'))return fieldMenu();
+  const pl=scr.querySelector('#b-m .k-pl');
+  if(pl&&e.target.closest('#b-m')){
+    const r=pl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    if(Math.abs(dx)<r.width&&Math.abs(dy)<r.height)return examine();
+    act(Math.abs(dx)>Math.abs(dy)*.8?(dx>0?'right':'left'):(dy>0?'down':'up'));
+  }
+});
+addEventListener('resize',fit);
+setInterval(()=>{if(S&&S.scene!=='end'&&!window.__bot&&document.visibilityState==='visible')S.time++},1000);
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,conf}));
+function boot(d){
+  if(d&&d.conf)Object.assign(conf,d.conf);
+  measure();
+  if(d&&d.S&&d.S.p){S=d.S;if(S.scene!=='end')S.scene='field';look();render()}
+  else titleMenu();
+  document.fonts?.ready.then(()=>{measure();fit()});
+}
+/*TESTHOOK*/
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+
+}
+</script>
+<script src="../../back.js"></script>
+</body>
+</html>

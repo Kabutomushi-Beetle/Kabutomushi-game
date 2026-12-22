@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>無窮国家</title>
+<meta name="claude:search" content="白黒ドット絵で描かれた国家運営の放置ゲーム。畑や工房などの施設を建て、進捗バーが満ちるたびに国庫が増える。大臣を任命して自動化し、改革で産出を伸ばし、革命・遷都・王朝交代と果てしなく続く転生を重ねていく。インクリメンタルゲーム、AdVenture Capitalist系の放置ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--k:#000;--w:#fff;color-scheme:light}
+:root[data-theme=dark]{--k:#fff;--w:#000;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--k:#fff;--w:#000;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--w);color:var(--k)}
+body{font:14px/1.45 "DotGothic16",ui-monospace,monospace;-webkit-font-smoothing:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100dvh;display:flex;flex-direction:column;gap:6px;max-width:560px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+#head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex:none}
+#head b{font-size:20px;font-weight:400;letter-spacing:1px;white-space:nowrap;overflow:hidden}
+#era{font-size:13px;text-align:right;white-space:nowrap}
+#view{position:relative;border:2px solid var(--k);flex:none;width:min(100%,62dvh);margin:0 auto;box-shadow:4px 4px 0 var(--k)}
+canvas{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;image-rendering:crisp-edges}
+#banner{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:var(--k);color:var(--w);padding:2px 10px;font-size:13px;white-space:nowrap;display:none}
+#hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px solid var(--k);flex:none;margin-top:2px}
+#hud div{padding:3px 5px;border-right:2px solid var(--k);overflow:hidden}
+#hud div:last-child{border-right:0}
+#hud small{display:block;font-size:13px;line-height:1.1;white-space:nowrap}
+#hud span{display:block;font-size:14px;white-space:nowrap;overflow:hidden}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+#tabs button{min-height:38px}
+#tabs button.on{background:var(--k);color:var(--w);box-shadow:none;transform:translate(2px,2px)}
+#panel{flex:1;overflow-y:auto;overscroll-behavior:contain;border:2px solid var(--k);padding:8px 10px 14px}
+#panel::-webkit-scrollbar{width:8px}#panel::-webkit-scrollbar-thumb{background:var(--k)}
+button{font:inherit;color:var(--k);background:var(--w);border:2px solid var(--k);box-shadow:3px 3px 0 var(--k);border-radius:0;padding:4px 6px;min-height:44px;cursor:pointer;line-height:1.2;touch-action:manipulation}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
+button:disabled{border-style:dashed;box-shadow:none;cursor:default;transform:none}
+button:focus-visible{outline:2px dashed var(--k);outline-offset:3px}
+button small{display:block;font-size:13px}
+h3{font-size:14px;font-weight:400;margin:12px 0 6px;background:var(--k);color:var(--w);padding:1px 6px}
+h3:first-child{margin-top:0}
+.note{font-size:13px;line-height:1.45}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px}
+.kv b{font-weight:400;text-align:right}
+.lab{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lab i{font-style:normal;white-space:nowrap;font-size:13px}
+.tool{display:flex;gap:8px;margin-bottom:10px}
+.tool button{flex:1}
+.fr{margin:0 0 14px}
+.pb{position:relative;display:block;width:100%;height:34px;min-height:34px;padding:0;margin:3px 0 0;box-shadow:3px 3px 0 var(--k);overflow:hidden;text-align:center}
+.pb i{position:absolute;inset:0 auto 0 0;width:0;background:var(--k)}
+.pb.fast i{width:100%;background:repeating-linear-gradient(90deg,var(--k) 0 26px,var(--w) 26px 28px);background-size:28px 100%;animation:run .5s linear infinite}
+@keyframes run{to{background-position:28px 0}}
+.pb span{position:relative;color:#fff;mix-blend-mode:difference;font-size:14px;line-height:30px;white-space:nowrap}
+.pb.idle{background:var(--w)}
+.thin{height:6px;border:2px solid var(--k);border-top:0;margin:0 3px 0 0;position:relative}
+.thin i{position:absolute;inset:0 auto 0 0;background:repeating-conic-gradient(var(--k) 0 25%,var(--w) 0 50%) 0 0/2px 2px}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btns button{flex:2}.btns button+button{flex:1}
+.card{border:2px solid var(--k);padding:8px;margin:0 0 12px;box-shadow:3px 3px 0 var(--k)}
+.card.lock{border-style:dashed;box-shadow:none}
+.card button{width:100%;margin-top:6px}
+.bar{height:10px;border:2px solid var(--k);margin:4px 0;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--k)}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 0;border-bottom:2px dotted var(--k)}
+.up button{min-width:88px}
+.log{font-size:13px;line-height:1.45}
+.log p{margin:0 0 3px;padding-left:8px;text-indent:-8px}
+.log p.big{background:var(--k);color:var(--w);padding:0 4px;text-indent:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="head"><b id="nname">無窮国家</b><div id="era"></div></div>
+  <div id="view"><canvas id="cv" width="160" height="80"></canvas><div id="banner"></div></div>
+  <div id="hud">
+    <div><small>国庫</small><span id="hGold">-</span></div>
+    <div><small>収入/秒</small><span id="hInc">-</span></div>
+    <div><small>転生倍率</small><span id="hMul">-</span></div>
+    <div><small>革命で</small><span id="hRev">-</span></div>
+  </div>
+  <div id="tabs"><button data-t="0">施設</button><button data-t="1">改革</button><button data-t="2">転生</button><button data-t="3">記録</button></div>
+  <div id="panel"></div>
+</div>
+<script>
+{
+// ===== 数値は全て log10 で保持する（実質無上限） =====
+const Z = -1e9;
+function la(a, b) { if (a < b) { const t = a; a = b; b = t; } if (b < -1e8) return a; const d = b - a; return d < -17 ? a : a + Math.log10(1 + Math.pow(10, d)); }
+function ls(a, b) { if (b < -1e8) return a; if (b >= a) return Z; const d = b - a; return d < -17 ? a : a + Math.log10(1 - Math.pow(10, d)); }
+const lg = x => x > 0 ? Math.log10(x) : Z;
+
+// 施設：周期(秒)・初期費用・費用倍率・1基あたり産出
+const FAC = [
+  { n: '畑', m: '農務卿', cyc: 0.6, c0: 3.738, r: 1.07, pay: 1, t: 0 },
+  { n: '工房', m: '工部卿', cyc: 3, c0: 60, r: 1.15, pay: 60, t: 1 },
+  { n: '市場', m: '商務卿', cyc: 6, c0: 720, r: 1.14, pay: 540, t: 2 },
+  { n: '港', m: '港湾卿', cyc: 12, c0: 8640, r: 1.13, pay: 4320, t: 2 },
+  { n: '学舎', m: '文部卿', cyc: 24, c0: 103680, r: 1.12, pay: 51840, t: 3 },
+  { n: '兵舎', m: '兵部卿', cyc: 96, c0: 1244160, r: 1.11, pay: 622080, t: 4 },
+  { n: '寺院', m: '祭祀卿', cyc: 384, c0: 14929920, r: 1.10, pay: 7464960, t: 5 },
+  { n: '王城', m: '宰相', cyc: 1536, c0: 179159040, r: 1.09, pay: 89579520, t: 4 },
+].map(f => Object.assign(f, { lc0: Math.log10(f.c0), lr: Math.log10(f.r), lpay: Math.log10(f.pay), lmgr: Math.log10(f.c0) + 3 }));
+const NB = FAC.length; // 基本施設の数（最初から存在する8種）
+
+// ===== 隠し施設（王城の先。条件を満たすと永久に解放され、無限に続く） =====
+const EXN = [
+  ['天文台', '天文博士', 3], ['発電所', '電力総裁', 1], ['人工衛星', '衛星管制官', -1], ['宇宙港', '宇宙港長', -1],
+  ['ISS', '軌道司令', -1], ['月面都市', '月面総督', -1], ['軌道エレベーター', '昇降監督', -1], ['ダイソン球', '恒星技監', -1],
+  ['人工ブラックホール', '重力卿', -1], ['時間結晶炉', '時務卿', -1], ['並行世界門', '界門守', -1], ['概念工場', '概念卿', -1],
+  ['夢の採掘場', '夢見役', -1], ['虚数銀行', '虚数頭取', -1], ['神の試作機', '造神官', -1]];
+const EXC = [20, 24, 28, 32, 40, 50, 58, 70, 100, 130, 170, 210];
+// 解放条件
+function exCond(j) {
+  // 全て「その代のうちに」満たす条件。転生すると隠し施設は消え、毎回やり直し
+  const T = [{ upg: 40 }, { fac: [7, 150] }, { earn: 25 }, { earn: 32 }, { upg: 70 }, { upg: 120 }, { fac: [0, 1500] }, { earn: 80 }, { earn: 120 }, { fac: [7, 3000] }, { upg: 300 }, { earn: 250 }];
+  if (j < T.length) return T[j];
+  const m = j - T.length + 1;
+  return j % 3 === 0 ? { earn: 250 + 120 * m } : j % 3 === 1 ? { upg: 300 + 60 * m } : { fac: [7, 3000 + 1200 * m] };
+}
+function condMet(S, q) {
+  if (q.upg) return S.upg >= q.upg;
+  if (q.fac) return S.fac[q.fac[0]].n >= q.fac[1];
+  if (q.lay) return !!S.layers[q.lay[0]] && S.layers[q.lay[0]].count >= q.lay[1];
+  if (q.earn) return S.earned >= q.earn;
+  return false;
+}
+const FCACHE = [];
+function FD(k) {
+  if (k < NB) return FAC[k];
+  if (FCACHE[k]) return FCACHE[k];
+  const j = k - NB, nm = EXN[j] || ['未知の構造物 第' + (j - EXN.length + 1) + '号', '管理者' + (j - EXN.length + 1) + '号', -1];
+  const lc0 = j < EXC.length ? EXC[j] : 210 + 60 * (j - EXC.length + 1);
+  const cyc = 1536 * Math.pow(1.5, j + 1), r = Math.max(1.05, 1.085 - 0.003 * j);
+  return FCACHE[k] = { n: nm[0], m: nm[1], t: nm[2], ex: j, cyc, lc0, r, lr: Math.log10(r), lpay: lc0 + Math.log10(0.5) + 0.3, lmgr: lc0 + 3 };
+}
+const unlocked = (S, k) => k < NB || !!(S.unl && S.unl[k - NB]);
+function checkUnlocks(S, logf) {
+  if (!S.unl) S.unl = [];
+  const lim = Math.max(20, S.unl.length + 4);
+  for (let j = 0; j < lim; j++) {
+    if (S.unl[j]) continue;
+    if (condMet(S, exCond(j))) {
+      S.unl[j] = true; for (let i = S.unl.length; i--;) if (S.unl[i] === undefined) S.unl[i] = false;
+      while (S.fac.length < NB + j + 1) S.fac.push({ n: 0, p: 0, run: false, mgr: false });
+      if (!S.found) S.found = [];
+      if (!S.found[j]) { S.found[j] = true; for (let i = S.found.length; i--;) if (S.found[i] === undefined) S.found[i] = false; logf && logf('新施設「' + FD(NB + j).n + '」を発見した', true); }
+    }
+  }
+}
+
+// 勲章（施設ごとの所有数の節目）。6つ目までは速度×2、以降は100基ごとに産出×2が無限に続く
+const SPEED_MS = [10, 25, 50, 100, 150, 200, 300, 400];
+function msCount(n) { let s = 0; for (const m of SPEED_MS) if (n >= m) s++; const p = n >= 500 ? Math.floor((n - 400) / 100) : 0; return { s, p }; }
+function nextMs(n) { for (const m of SPEED_MS) if (n < m) return { at: m, txt: '速度×2' }; return { at: Math.max(500, (Math.floor((n - 400) / 100) + 1) * 100 + 400), txt: '産出×2' }; }
+// 全施設が揃って到達すると全産出×3
+function gMsAt(j) { return j < 5 ? [10, 25, 50, 100, 150][j] : 200 + (j - 5) * 100; }
+function gMsCount(minN) { let j = 0; while (gMsAt(j) <= minN) j++; return j; }
+
+// 改革（無限に続く強化リスト。安い順に買う）
+const ROMAN = ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+function upg(j) {
+  const tgt = j % 9, tier = Math.floor(j / 9);
+  const lc = 3 + 0.55 * j + 0.004 * j * j;
+  const nm = (tgt === 8 ? '国家総動員' : FAC[tgt].n + 'の改良') + (tier < 10 ? (tier ? ' ' + ROMAN[tier] : '') : ' ' + (tier + 1));
+  return { tgt, lc, nm, mul: 3 };
+}
+
+// 転生の層：無限
+const LNAME = ['革命', '遷都', '王朝交代', '文明再興', '大陸統一', '惑星国家', '星系連邦', '銀河帝国', '宇宙再編', '多元統治', '概念国家', '虚無行政'];
+const CNAME = ['遺産', '礎石', '血統', '叡智', '版図', '星核', '恒星', '銀河', '開闢', '分岐', '理', '無'];
+const layerName = i => i < LNAME.length ? LNAME[i] : '第' + (i + 1) + '階梯';
+const curName = i => i < CNAME.length ? CNAME[i] : '階' + (i + 1);
+const TP = [5,2.5,0.4,0.65,1.6];
+const layerT = i => i === 0 ? 10 : TP[0] + TP[1] * i + TP[2] * i * i;
+const layerBeta = i => TP[3] * Math.pow(TP[4], i);
+const E0 = 20;
+const soft = x => x <= E0 ? x : 2 * Math.sqrt(E0 * x) - E0;
+// 層ごとの恒久特典（その層を一度起こすと以後ずっと有効）
+const PERKS = ['', '大臣が革命後も残る', '自動建設が使える', '改革が転生後も残る', '施設が転生後も1割残る'];
+const perk = (S, i) => S.layers[i] && S.layers[i].count > 0;
+const AUTO_STEPS = [null, -1, -0.301, 0, 0.301, 1, 2];
+const AUTO_LBL = ['停止', '所持の1割', '所持の半分', '所持と同量', '所持の2倍', '所持の10倍', '所持の100倍'];
+
+function newRun(S) {
+  const keepMgr = perk(S, 1), keepUpg = perk(S, 3), keepFac = perk(S, 4);
+  S.gold = Z; S.earned = Z; S.time = 0;
+  const len = Math.max(NB, S.fac ? S.fac.length : NB);
+  S.fac = Array.from({ length: len }, (_, k) => {
+    const o = S.fac && S.fac[k];
+    return { n: k === 0 ? 1 : 0, p: 0, run: false, mgr: keepMgr && o ? o.mgr : false, kept: keepFac && o ? Math.floor(o.n * 0.1) : 0 };
+  });
+  S.fac.forEach((f, k) => { f.n = k < NB ? Math.max(f.n, f.kept) : 0; delete f.kept; });
+  S.unl = []; // 隠し施設は転生のたびに封印される
+  if (!keepUpg) S.upg = 0;
+}
+function newGame() {
+  const S = {
+    v: 2, buy: 0, tab: 0, autoBuy: false, upg: 0, unl: [], found: [],
+    layers: [{ lC: Z, count: 0, auto: 0 }],
+    stats: { time: 0, maxDepth: 0, bestEarn: Z, runs: 0, taps: 0, allEarn: Z }, log: [], savedAt: 0, seen: {}
+  };
+  newRun(S); return S;
+}
+
+function layerMult(S) {
+  let m = 0; S.layers.forEach((Y, i) => { if (Y.lC > -1e8) m += layerBeta(i) * la(0, Y.lC); });
+  return soft(m);
+}
+// 施設ごとの log(産出/周期), 周期 等
+function facInfo(S, k, LM) {
+  const F = FD(k), f = S.fac[k];
+  const ms = msCount(f.n);
+  let lm = ms.p * Math.log10(2) + LM;
+  lm += upgCountFor(S, k) * Math.log10(3);
+  lm += gMsCount(baseMin(S)) * Math.log10(3);
+  const cyc = F.cyc / Math.pow(2, ms.s);
+  const lPayC = F.lpay + lg(f.n) + lm; // 1周期の産出
+  return { cyc, lPayC, lRate: lPayC - Math.log10(cyc), lm };
+}
+// 隠し施設は王城の改良と国家総動員の両方を受ける
+function upgCountFor(S, k) { const kk = k < NB ? k : 7; const u = S.upg, full = Math.floor(u / 9), rem = u % 9; return 2 * full + (kk < rem ? 1 : 0) + (8 < rem ? 1 : 0); }
+function baseMin(S) { let m = Infinity; for (let k = 0; k < NB; k++) m = Math.min(m, S.fac[k].n); return m; }
+function income(S) { const LM = layerMult(S); let r = Z; for (let k = 0; k < S.fac.length; k++) if (S.fac[k].n > 0 && (S.fac[k].mgr)) r = la(r, facInfo(S, k, LM).lRate); return r; }
+function totalRate(S) { const LM = layerMult(S); let r = Z; for (let k = 0; k < S.fac.length; k++) if (S.fac[k].n > 0) r = la(r, facInfo(S, k, LM).lRate); return r; }
+
+// 購入費用（m基）
+function costL(k, n, m) { const F = FD(k); return F.lc0 + n * F.lr + Math.log10((Math.pow(F.r, m) - 1) / (F.r - 1)); }
+function maxAfford(k, n, lgold) {
+  const F = FD(k); const x = lgold - F.lc0 - n * F.lr + Math.log10(F.r - 1);
+  if (x < -1e8) return 0;
+  const m = x > 12 ? Math.floor(x / F.lr) : Math.floor(Math.log10(Math.pow(10, x) + 1) / F.lr);
+  return Math.max(0, m);
+}
+function buyAmount(S, k) {
+  const n = S.fac[k].n, mode = S.buy;
+  if (mode === 0) return 1; if (mode === 1) return 10; if (mode === 2) return 100;
+  if (mode === 3) return Math.max(1, nextMs(n).at - n);
+  return Math.max(1, maxAfford(k, n, S.gold));
+}
+function buyFac(S, k, m) {
+  if (m < 1) return false; const c = costL(k, S.fac[k].n, m); if (c > S.gold + 1e-9) return false;
+  S.gold = ls(S.gold, c);
+  S.fac[k].n += m; return true;
+}
+function hire(S, k) { const F = FD(k); if (S.fac[k].mgr || S.gold < F.lmgr) return false; S.gold = ls(S.gold, F.lmgr); S.fac[k].mgr = true; return true; }
+function buyUpg(S) { const u = upg(S.upg); if (S.gold < u.lc) return false; S.gold = ls(S.gold, u.lc); S.upg++; return true; }
+function tap(S, k) { const f = S.fac[k]; if (f.n > 0 && !f.mgr && !f.run) { f.run = true; f.p = 0; S.stats.taps++; return true; } return false; }
+
+function gainL(S, i) {
+  const src = i === 0 ? S.earned : (S.layers[i - 1] ? S.layers[i - 1].lC : Z);
+  const T = layerT(i); if (src < T) return Z;
+  let g = 0.5 * (src - T);
+  const up = S.layers[i + 1]; if (up && up.lC > -1e8) g += 0.5 * la(0, up.lC);
+  return g;
+}
+function prestige(S, i, logf, auto) {
+  const g = gainL(S, i); if (g < -1e8) return false;
+  const first = S.layers[i].count === 0;
+  const Y = S.layers[i]; Y.lC = la(Y.lC, g); Y.count++;
+  for (let j = 0; j < i; j++) S.layers[j].lC = Z;
+  if (!S.layers[i + 1]) S.layers.push({ lC: Z, count: 0, auto: 0 });
+  S.stats.runs++; S.stats.maxDepth = Math.max(S.stats.maxDepth, i + 1);
+  newRun(S);
+  if (!auto || i > 0) logf && logf('【' + layerName(i) + '】' + curName(i) + ' を獲得' + (auto ? '（自動）' : '。国は生まれ変わった'), !auto);
+  if (first && PERKS[i]) logf && logf('特典「' + PERKS[i] + '」を得た', true);
+  return true;
+}
+function autoAllowed(S, i) { const up = S.layers[i + 1]; return !!(up && up.count > 0); }
+function autoCheck(S, logf) {
+  for (let i = S.layers.length - 1; i >= 0; i--) {
+    const Y = S.layers[i]; if (!Y.auto || !autoAllowed(S, i)) continue;
+    const g = gainL(S, i); if (g < -1e8) continue;
+    if (g >= Math.max(Y.lC, 0) + AUTO_STEPS[Y.auto] && (i > 0 || S.time > 10)) { prestige(S, i, logf, true); return true; }
+  }
+  return false;
+}
+function autoBuy(S) {
+  for (let k = 0; k < S.fac.length; k++) if (!S.fac[k].mgr && S.fac[k].n > 0 && S.gold >= FD(k).lmgr) hire(S, k);
+  let g = 0; while (g++ < 50 && buyUpg(S));
+  for (let k = S.fac.length - 1; k >= 0; k--) { if (!unlocked(S, k)) continue; const m = maxAfford(k, S.fac[k].n, S.gold - 0.3); if (m > 0) buyFac(S, k, m); }
+}
+
+function step(S, dt, logf, onPay) {
+  const LM = layerMult(S);
+  for (let k = 0; k < S.fac.length; k++) {
+    const f = S.fac[k]; if (f.n <= 0) continue;
+    if (!f.mgr && !f.run) continue;
+    const I = facInfo(S, k, LM);
+    f.p += dt / I.cyc;
+    if (f.p >= 1) {
+      let cyc = f.mgr ? Math.floor(f.p) : 1;
+      f.p = f.mgr ? f.p - cyc : 0; if (!f.mgr) f.run = false;
+      const g = I.lPayC + lg(cyc);
+      S.gold = la(S.gold, g); S.earned = la(S.earned, g); S.stats.allEarn = la(S.stats.allEarn, g);
+      onPay && onPay(k, g);
+    }
+  }
+  if (S.earned > S.stats.bestEarn) S.stats.bestEarn = S.earned;
+  S.time += dt; S.stats.time += dt;
+  S.ulT = (S.ulT || 0) + dt; if (S.ulT >= 1) { S.ulT = 0; checkUnlocks(S, logf); }
+  if (S.autoBuy && perk(S, 2)) { S.abT = (S.abT || 0) + dt; if (S.abT >= 0.5) { S.abT = 0; autoBuy(S); } }
+  autoCheck(S, logf);
+}
+
+// export: = { FD, unlocked, checkUnlocks, exCond, Z, la, ls, FAC, newGame, step, gainL, prestige, layerT, income, totalRate, buyFac, maxAfford, hire, buyUpg, upg, autoBuy, perk, costL, facInfo, layerMult };
+
+
+// ===== 表示ユーティリティ =====
+const UNITS = ['', '万', '億', '兆', '京', '垓', '秭', '穣', '溝', '澗', '正', '載', '極', '恒河沙', '阿僧祇', '那由他', '不可思議', '無量大数'];
+function fmtL(l) {
+  if (!(l > -1e8)) return '0';
+  if (l < 4) { const v = Math.pow(10, l); return v < 10 ? (Math.floor(v * 100) / 100).toString() : v < 100 ? (Math.floor(v * 10) / 10).toString() : Math.floor(v).toString(); }
+  if (l < 72) { const u = Math.floor(l / 4); const m = Math.pow(10, l - 4 * u); return (m < 10 ? m.toFixed(2) : m < 100 ? m.toFixed(1) : Math.floor(m)) + UNITS[u]; }
+  if (l < 1e6) { const e = Math.floor(l); return Math.pow(10, l - e).toFixed(2) + 'e' + e.toLocaleString('en'); }
+  return 'e' + fmtL(Math.log10(l));
+}
+const fmtMul = r => r < 1 ? Math.pow(10, r).toFixed(2) : fmtL(r);
+const fmtSec = s => s < 1 ? s.toFixed(2) + '秒' : s < 60 ? s.toFixed(1) + '秒' : s < 3600 ? Math.floor(s / 60) + '分' + Math.floor(s % 60) + '秒' : Math.floor(s / 3600) + '時間' + Math.floor(s % 3600 / 60) + '分';
+const fmtTime = s => { s = Math.floor(s); if (s < 60) return s + '秒'; if (s < 3600) return Math.floor(s / 60) + '分'; if (s < 86400) return (s / 3600).toFixed(1) + '時間'; return (s / 86400).toFixed(1) + '日'; };
+const $ = id => document.getElementById(id);
+const setT = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'mukyu_kokka_v2';
+let rs = Date.now() % 2147483647 || 7; const rnd = () => (rs = rs * 16807 % 2147483647) / 2147483647;
+
+let S, logDirty = true;
+function logf(t, big) { S.log.unshift({ d: S.stats.time, t, b: !!big }); if (S.log.length > 120) S.log.length = 120; logDirty = true; if (big) banner(t.replace(/^【|】.*$/g, '') + (t.startsWith('【') ? '！' : '')); }
+let banT = 0;
+function banner(t) { const b = $('banner'); b.textContent = '◆ ' + t + ' ◆'; b.style.display = 'block'; banT = performance.now() + 2600; }
+
+function genName() {
+  const a = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ', 'キ', 'ク', 'サ', 'シ', 'ス', 'セ', 'タ', 'テ', 'ト', 'ナ', 'ノ', 'ハ', 'フ', 'マ', 'ミ', 'ム', 'ラ', 'リ', 'ル', 'レ', 'ロ', 'ヴァ', 'ゼ', 'ド', 'ガ', 'ベ'];
+  const e = ['ア', 'ニア', 'ディア', 'リア', 'ン', 'ール', 'ス', 'ヴィア', 'ランド'];
+  let s = ''; const n = 2 + Math.floor(rnd() * 2); for (let i = 0; i < n; i++) s += a[Math.floor(rnd() * a.length)];
+  return s + e[Math.floor(rnd() * e.length)];
+}
+function migrate(o) {
+  const d = newGame();
+  if (!o || typeof o !== 'object' || !o.layers || o.v !== 2) { d.name = genName(); return d; }
+  for (const k in d) if (o[k] === undefined) o[k] = d[k];
+  for (const k in d.stats) if (o.stats[k] === undefined) o.stats[k] = d.stats[k];
+  if (!o.name) o.name = genName();
+  if (!o.found || !o.found.length) o.found = (o.unl || []).slice();
+  return o;
+}
+function catchUp(sec) {
+  if (!(sec > 0)) return; sec = Math.min(sec, 7 * 86400);
+  if (sec <= 0.25) { step(S, sec, logf, onPay); return; }
+  const n = Math.min(3000, Math.ceil(sec / 0.25)), dt = sec / n;
+  for (let i = 0; i < n; i++) step(S, dt, logf, null);
+}
+function offline(from) {
+  const sec = (Date.now() - from) / 1000;
+  if (sec > 30) {
+    const g0 = S.stats.allEarn, r0 = S.stats.runs;
+    catchUp(sec);
+    const got = S.stats.allEarn > g0 + 1e-9 ? ls(S.stats.allEarn, g0) : Z;
+    logf('不在の ' + fmtTime(Math.min(sec, 7 * 86400)) + ' に ' + fmtL(got) + ' を稼いだ' + (S.stats.runs > r0 ? '（転生 ' + (S.stats.runs - r0) + '回）' : '') + (sec > 7 * 86400 ? '。7日を超えた分は数えない' : ''), true);
+  }
+}
+function save() { S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+
+// ===== タブ =====
+const panel = $('panel'), tabs = [...$('tabs').children];
+let curTab = -1, tabKey = '';
+tabs.forEach(b => b.addEventListener('click', () => setTab(+b.dataset.t)));
+function setTab(t) { curTab = t; S.tab = t; tabs.forEach((b, i) => b.classList.toggle('on', i === t)); build(); panel.scrollTop = 0; }
+function keyOf() {
+  if (curTab === 0) return S.fac.map((f, k) => (f.n > 0 ? 1 : 0) + (f.mgr ? 2 : 0) + (unlocked(S, k) ? 4 : 0)).join('') + (perk(S, 2) ? 'a' : '') + (showTeaser() ? nextLocked() : '');
+  if (curTab === 1) return String(S.upg);
+  if (curTab === 2) return S.layers.map((y, i) => (autoAllowed(S, i) ? 'a' : '') + y.count).join(',');
+  return '';
+}
+function build() {
+  panel.innerHTML = [bFac, bUpg, bLayers, bRecord][curTab]();
+  tabKey = keyOf(); logDirty = true; update();
+}
+// 表示する施設：基本8種は建てた所の次まで、隠し施設は解放済みのもの全て
+function shownFac() { let last = 0; for (let k = 0; k < NB; k++) if (S.fac[k].n > 0) last = k; const a = []; for (let k = 0; k <= Math.min(NB - 1, last + 1); k++) a.push(k); for (let k = NB; k < S.fac.length; k++) if (unlocked(S, k)) a.push(k); return a; }
+function nextLocked() { for (let j = 0; ; j++) if (!(S.unl && S.unl[j])) return j; }
+function condTxt(q) {
+  if (q.upg) return ['この代で改革を' + q.upg + '件実施する', S.upg / q.upg];
+  if (q.fac) return ['この代で' + FD(q.fac[0]).n + 'を' + q.fac[1] + '基建てる', S.fac[q.fac[0]].n / q.fac[1]];
+  if (q.lay) { const Y = S.layers[q.lay[0]]; return [layerName(q.lay[0]) + 'を' + (q.lay[1] > 1 ? q.lay[1] + '回' : '') + '起こす', Y ? Y.count / q.lay[1] : 0]; }
+  if (q.earn) return ['この代で ' + fmtL(q.earn) + ' を稼ぐ', Math.max(0, S.earned) / q.earn];
+}
+const showTeaser = () => S.fac[NB - 1].n > 0 || (S.unl && S.unl.some(Boolean)) || (S.found && S.found.some(Boolean));
+const BUYL = ['×1', '×10', '×100', '次の勲章まで', '買えるだけ'];
+function bFac() {
+  let h = `<div class="tool"><button id="buyMode">購入数 ${BUYL[S.buy]}</button>${perk(S, 2) ? `<button id="autoB">自動建設 ${S.autoBuy ? 'ON' : 'OFF'}</button>` : ''}</div>
+  <div class="card"><div class="lab"><span>揃いボーナス</span><i id="gmL"></i></div><div class="note" id="gmN"></div><div class="bar"><i id="gmB"></i></div></div>`;
+  for (const k of shownFac()) {
+    const F = FD(k), f = S.fac[k];
+    h += `<div class="fr"><div class="lab"><span>${F.n} <span id="fn${k}"></span></span><i id="fm${k}"></i></div>
+    <button class="pb${f.mgr ? '' : ' idle'}" id="fp${k}" data-k="${k}" aria-label="${F.n}を生産"><i id="fpi${k}"></i><span id="fpt${k}"></span></button>
+    <div class="thin"><i id="fmb${k}"></i></div>
+    <div class="btns"><button id="fb${k}" data-b="${k}"><span id="fbt${k}"></span></button>${f.mgr ? `<button disabled><span>${F.m} 在任</span></button>` : `<button id="fg${k}" data-g="${k}"><span>${F.m}を任命<small id="fgc${k}"></small></span></button>`}</div></div>`;
+  }
+  if (showTeaser()) { const j = nextLocked(); h += `<div class="card lock"><div class="lab"><span>${S.found && S.found[j] ? esc(FD(NB + j).n) : '？？？'}</span><i>${S.found && S.found[j] ? '封印中' : '未発見の施設'}</i></div><div class="note">条件：<span id="tzc"></span></div><div class="bar"><i id="tzb"></i></div></div>`; }
+  return h;
+}
+function bUpg() {
+  let h = `<div class="tool"><button id="upAll">買えるだけ実施</button></div><div id="ups">`;
+  for (let j = S.upg; j < S.upg + 10; j++) {
+    const u = upg(j);
+    h += `<div class="up"><div><div>${esc(u.nm)}</div><div class="note">${u.tgt === 8 ? '全施設' : FAC[u.tgt].n + (u.tgt === 7 && S.unl && S.unl.some(Boolean) ? '・隠し施設' : '')}の産出×3　<span id="uc${j}"></span></div><div class="bar"><i id="ub${j}"></i></div></div>${j === S.upg ? `<button id="upOne"><span>実施</span></button>` : '<span class="note">順番待ち</span>'}</div>`;
+  }
+  h += `</div><h3>実施済み ${S.upg}件</h3>`;
+  return h;
+}
+function bLayers() {
+  let h = `<div class="note" style="margin-bottom:10px">転生すると、その層より下の通貨と国は全て失われ、その層の通貨を得る。通貨は全施設の産出を底上げし続ける。階層に果てはない。</div>`;
+  for (let i = S.layers.length - 1; i >= 0; i--) {
+    const Y = S.layers[i], src = i === 0 ? '今の国で稼いだ総額' : curName(i - 1);
+    h += `<div class="card">
+     <div class="lab"><span>第${i + 1}層 ${layerName(i)}</span><i>${curName(i)} <span id="lc${i}"></span></i></div>
+     <div class="note" id="lef${i}"></div>
+     <div class="note" id="lrq${i}"></div><div class="bar"><i id="lb${i}"></i></div>
+     <button id="lg${i}" data-l="${i}"><span id="lgt${i}"></span></button>
+     ${autoAllowed(S, i) ? `<button id="la${i}" data-a="${i}"><span id="lat${i}"></span></button>` : (i + 1 < S.layers.length ? `<div class="note" style="margin-top:6px">第${i + 2}層を一度起こすと自動化できる</div>` : '')}
+     <div class="note" style="margin-top:6px">源：${src}${PERKS[i + 0] && i > 0 ? '<br>初回特典：' + PERKS[i] + (Y.count > 0 ? '（獲得済）' : '') : ''}</div></div>`;
+  }
+  return h;
+}
+function bRecord() {
+  return `<h3>通算</h3><div class="kv">
+   <span>統治時間</span><b id="r_t"></b><span>累計の稼ぎ</span><b id="r_all"></b>
+   <span>一代の最高額</span><b id="r_best"></b><span>最深の層</span><b id="r_d"></b>
+   <span>転生回数</span><b id="r_runs"></b><span>発見した隠し施設</span><b id="r_ex"></b><span>手で回した回数</span><b id="r_tap"></b></div>
+  <h3>年代記</h3><div class="log" id="r_log"></div>
+  <h3>手引き</h3><div class="note">
+  ・施設のバーを押すと1回生産し、満ちると国庫に入る。大臣を任命すると自動で回り続ける。<br>
+  ・所有数が10・25・50・100…に届くと勲章で速度が倍に。400を越えると100基ごとに産出×2が永遠に続く。<br>
+  ・基本の8施設（畑〜王城）が全て節目の基数に届くと全産出×3（揃いボーナス）。節目は10・25・50・100・150基、その先は100基ごとに永遠に続く。隠し施設は数えない。<br>
+  ・王城の先には、条件を満たすと現れる隠し施設が際限なく眠っている。条件は全て「その代のうちに」満たすもので、転生すると隠し施設は建物ごと消え、毎回解放し直しになる。一度見つけた施設は名前だけ記録に残る。<br>
+  ・稼いだ総額が10の10乗に届くと革命できる。転生の層は無限に続き、必要量は層ごとに急増する。<br>
+  ・数は対数で持っているので上限はない。無量大数の先はe表記、さらに先はee表記。<br>
+  ・閉じている間も最大7日分進む。</div>
+  <h3>引き継ぎコード</h3><div class="note">保存はこの端末とアカウントの両方に残している。念のための控えとして、コードを写してメモ帳などに貼っておける。</div>
+  <button id="exp" style="width:100%;margin-top:8px"><span id="expt">コードを写す</span></button>
+  <textarea id="codeBox" rows="3" style="width:100%;margin-top:8px;font:13px/1.3 ui-monospace,monospace;background:var(--w);color:var(--k);border:2px solid var(--k);border-radius:0;padding:4px;user-select:text;-webkit-user-select:text" placeholder="ここにコードを貼って「コードで復元」を2回押す"></textarea>
+  <button id="imp" style="width:100%;margin-top:6px"><span id="impt">コードで復元</span></button>
+  <h3>全消去</h3><div class="note">全ての記録を消して建国からやり直す。</div>
+  <button id="rst" style="width:100%;margin-top:8px"><span id="rstt">全消去</span></button>`;
+}
+
+// ===== 入力 =====
+let armed = { id: null, t: 0 };
+function arm(id) { if (armed.id === id && performance.now() - armed.t < 3000) { armed.id = null; return true; } armed = { id, t: performance.now() }; return false; }
+panel.addEventListener('pointerdown', e => { const b = e.target.closest('.pb'); if (b) { tap(S, +b.dataset.k); update(); } });
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (b.id === 'buyMode') { S.buy = (S.buy + 1) % 5; setT('buyMode', '購入数 ' + BUYL[S.buy]); }
+  else if (b.id === 'autoB') { S.autoBuy = !S.autoBuy; setT('autoB', '自動建設 ' + (S.autoBuy ? 'ON' : 'OFF')); }
+  else if (d.b !== undefined) { const k = +d.b, n0 = S.fac[k].n; if (buyFac(S, k, buyAmount(S, k))) msCheck(k, n0); }
+  else if (d.g !== undefined) { const k = +d.g; if (hire(S, k)) { logf(FD(k).m + 'を任命した。' + FD(k).n + 'は自ら回り続ける'); save(); } }
+  else if (b.id === 'upOne') buyUpg(S);
+  else if (b.id === 'upAll') { let g = 0; while (g++ < 500 && buyUpg(S)); }
+  else if (d.l !== undefined) { const i = +d.l; if (arm('l' + i)) { if (prestige(S, i, logf)) { save(); flash = 8; } } }
+  else if (d.a !== undefined) { const i = +d.a; S.layers[i].auto = (S.layers[i].auto + 1) % AUTO_LBL.length; }
+  else if (b.id === 'exp') {
+    S.savedAt = Date.now(); const code = btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, S, { log: S.log.slice(0, 10) })))));
+    $('codeBox').value = code;
+    const ok = () => setT('expt', '写した（下の枠にも出した）'), ng = () => { $('codeBox').select(); setT('expt', '下の枠のコードを長押しで写して'); };
+    try { navigator.clipboard.writeText(code).then(ok, ng); } catch (e) { ng(); }
+    return;
+  }
+  else if (b.id === 'imp') {
+    let R2 = null; try { R2 = JSON.parse(decodeURIComponent(escape(atob($('codeBox').value.trim())))); } catch (e) { }
+    if (!R2 || R2.v !== 2 || !R2.layers) { setT('impt', 'コードが読めない'); return; }
+    if (arm('imp')) { S = migrate(R2); offline(R2.savedAt || Date.now()); save(); dbPush(true); banner('コードから復元した'); setTab(0); }
+    else setT('impt', 'もう一度押すと今の国を上書きして復元');
+    return;
+  }
+  else if (b.id === 'rst') { if (arm('rst')) { try { localStorage.removeItem(KEY); } catch (e) { } S = migrate(null); logf('建国。畑がひとつだけある', true); save(); dbPush(true); setTab(0); return; } }
+  update();
+});
+const gmsN = () => gMsCount(baseMin(S)); // 隠し施設は数えない（計算側と同じ）
+function msCheck(k, n0) {
+  const a = msCount(n0), b = msCount(S.fac[k].n);
+  if (b.s > a.s) banner(FD(k).n + ' ' + S.fac[k].n + '基　速度×' + Math.pow(2, b.s - a.s));
+  else if (b.p > a.p) banner(FD(k).n + ' ' + S.fac[k].n + '基　産出×' + fmtL((b.p - a.p) * Math.log10(2)));
+  const g = gmsN(); if (g > (S.gms || 0)) { banner('基本8施設 ' + gMsAt(g - 1) + '基 揃い　全産出×3'); }
+  S.gms = g;
+}
+function onPay(k) { const t = FD(k).t; if (t < 0) return; if (parts.length < 40) parts.push({ t, k, y: 0, x: 0, born: frame }); }
+
+// ===== 更新 =====
+function update() {
+  if (keyOf() !== tabKey) { const st = panel.scrollTop; build(); panel.scrollTop = st; return; }
+  const LM = layerMult(S), d = S.stats.maxDepth;
+  setT('nname', S.name + (d >= 5 ? '連邦' : d >= 3 ? '帝国' : d >= 1 ? '王国' : '国'));
+  setT('era', '第' + (S.stats.runs + 1) + '代　建国' + Math.floor(S.time / 365) + '年' + Math.floor(S.time % 365) + '日');
+  setT('hGold', fmtL(S.gold)); setT('hInc', fmtL(totalRate(S))); setT('hMul', '×' + fmtMul(LM));
+  const g0 = gainL(S, 0); setT('hRev', g0 > -1e8 ? '+' + fmtL(g0) : fmtL(S.earned) + '/' + fmtL(layerT(0)));
+  if (curTab === 0) {
+    { const mn = baseMin(S), g = gMsCount(mn), nx = gMsAt(g), pv = g ? gMsAt(g - 1) : 0, low = FAC.filter((F, k) => S.fac[k].n === mn).map(F => F.n).slice(0, 3).join('・');
+      setT('gmL', '現在 ×' + fmtMul(g * Math.log10(3)) + '（' + g + '段）'); setT('gmN', '次は全て' + nx + '基で×3　最も少ない：' + low + ' ' + mn + '基');
+      $('gmB').style.width = Math.max(0, Math.min(100, (mn - pv) / (nx - pv) * 100)) + '%'; }
+    if ($('tzc')) { const [tx, pr] = condTxt(exCond(nextLocked())); setT('tzc', tx); $('tzb').style.width = Math.max(0, Math.min(100, pr * 100)) + '%'; }
+    for (const k of shownFac()) {
+      const F = FD(k), f = S.fac[k], I = facInfo(S, k, LM), nm = nextMs(f.n);
+      setT('fn' + k, '×' + f.n.toLocaleString('en'));
+      setT('fm' + k, f.n ? '次 ' + nm.at + '基 ' + nm.txt : '未建設');
+      const prev = f.n < 10 ? 0 : (SPEED_MS.filter(m => m <= f.n).pop() || 0);
+      $('fmb' + k).style.width = Math.min(100, (f.n - prev) / Math.max(1, nm.at - prev) * 100) + '%';
+      const m = buyAmount(S, k), c = costL(k, f.n, m);
+      setT('fbt' + k, '建設 ×' + m.toLocaleString('en') + '　' + fmtL(c)); $('fb' + k).disabled = c > S.gold;
+      if ($('fgc' + k)) { setT('fgc' + k, fmtL(F.lmgr)); $('fg' + k).disabled = S.gold < F.lmgr || f.n === 0; }
+      const fast = I.cyc < 0.25 && (f.mgr || f.run); $('fp' + k).classList.toggle('fast', fast);
+      const txt = f.n === 0 ? '未建設' : fast ? '毎秒 +' + fmtL(I.lRate) : (!f.mgr && !f.run ? '押して生産　' : fmtSec(I.cyc * (1 - f.p)) + '　') + '+' + fmtL(I.lPayC);
+      setT('fpt' + k, txt);
+    }
+  } else if (curTab === 1) {
+    for (let j = S.upg; j < S.upg + 10; j++) { const u = upg(j); setT('uc' + j, fmtL(u.lc)); $('ub' + j).style.width = Math.max(0, Math.min(100, (1 - (u.lc - S.gold) / 3) * 100)) + '%'; }
+    if ($('upOne')) $('upOne').disabled = S.gold < upg(S.upg).lc; $('upAll').disabled = S.gold < upg(S.upg).lc;
+  } else if (curTab === 2) {
+    for (let i = 0; i < S.layers.length; i++) {
+      const Y = S.layers[i], g = gainL(S, i), src = i === 0 ? S.earned : S.layers[i - 1].lC, T = layerT(i);
+      setT('lc' + i, fmtL(Y.lC));
+      const p = Y.lC > -1e8 ? layerBeta(i) * la(0, Y.lC) : 0;
+      setT('lef' + i, '効果：全産出 ×' + fmtMul(p) + (i > 0 ? '・' + curName(i - 1) + '獲得 ×' + fmtMul(Y.lC > -1e8 ? 0.5 * la(0, Y.lC) : 0) : ''));
+      if (g > -1e8) setT('lrq' + i, '今起こせば +' + fmtL(g) + ' ' + curName(i) + (Y.lC > -1e8 ? '（所持の' + fmtMul(g - Y.lC) + '倍）' : ''));
+      else setT('lrq' + i, '必要 ' + fmtL(T) + '　現在 ' + fmtL(src));
+      $('lb' + i).style.width = Math.max(0, Math.min(100, src > -1e8 ? Math.max(0, src) / T * 100 : 0)) + '%';
+      const btn = $('lg' + i); btn.disabled = g < -1e8;
+      setT('lgt' + i, armed.id === 'l' + i && performance.now() - armed.t < 3000 ? 'もう一度押すと' + layerName(i) + 'を起こす' : g > -1e8 ? layerName(i) + 'を起こす' : '条件未達');
+      if ($('lat' + i)) setT('lat' + i, '自動' + layerName(i) + '：' + (Y.auto ? '獲得が' + AUTO_LBL[Y.auto] + 'に届いたら' : '停止'));
+    }
+  } else if (curTab === 3) {
+    setT('r_t', fmtTime(S.stats.time)); setT('r_all', fmtL(S.stats.allEarn)); setT('r_best', fmtL(S.stats.bestEarn));
+    setT('r_d', S.stats.maxDepth ? '第' + S.stats.maxDepth + '層 ' + layerName(S.stats.maxDepth - 1) : 'なし');
+    setT('r_runs', S.stats.runs.toLocaleString('en') + '回'); setT('r_ex', (S.found || []).filter(Boolean).length + '種'); setT('r_tap', S.stats.taps.toLocaleString('en') + '回');
+    setT('rstt', armed.id === 'rst' && performance.now() - armed.t < 3000 ? 'もう一度押すと全て消える' : '全消去');
+    if (logDirty) { $('r_log').innerHTML = S.log.map(l => `<p class="${l.b ? 'big' : ''}">${fmtTime(l.d)} ${esc(l.t)}</p>`).join('') || '<p>まだ何もない</p>'; logDirty = false; }
+  }
+}
+function bars() {
+  if (curTab !== 0) return;
+  for (const k of shownFac()) { const f = S.fac[k], e = $('fpi' + k); if (e) e.style.width = (e.parentNode.classList.contains('fast') ? 100 : f.mgr || f.run ? Math.min(1, f.p) * 100 : 0) + '%'; }
+}
+
+// ===== ドット絵 =====
+const cv = $('cv'), c = cv.getContext('2d'); const W = 160, H = 80, GY = 54;
+let INK = '#000', PAP = '#fff', flash = 0, frame = 0;
+function cols() { const cs = getComputedStyle(document.documentElement); INK = cs.getPropertyValue('--k').trim() || '#000'; PAP = cs.getPropertyValue('--w').trim() || '#fff'; }
+let ink = INK, pap = PAP;
+const R = (x, y, w, h) => c.fillRect(x | 0, y | 0, w | 0, h | 0);
+const P = (x, y) => c.fillRect(x | 0, y | 0, 1, 1);
+const K = () => c.fillStyle = ink, Wc = () => c.fillStyle = pap;
+function box(x, y, w, h) { Wc(); R(x, y, w, h); K(); R(x, y, w, 1); R(x, y + h - 1, w, 1); R(x, y, 1, h); R(x + w - 1, y, 1, h); }
+function hash(i) { let x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const MT = []; for (let x = 0; x < W; x++) MT[x] = 13 + 7 * Math.sin(x * 0.061 + 1) + 4 * Math.sin(x * 0.17 + 2) + 2 * Math.sin(x * 0.41);
+const SLOTX = []; for (let i = 0; i < 19; i++) SLOTX.push(6 + i * 8);
+const ORDER = [9, 4, 14, 1, 17, 7, 11, 2, 16, 5, 12, 0, 18, 8, 13, 3, 15, 6, 10];
+let plan = [], planT = -99, VL = [0, 0, 0, 0, 0, 0], VP = 1;
+function vis() {
+  VL = [0, 0, 0, 0, 0, 0]; let tot = 0;
+  S.fac.forEach((f, k) => { const ty = FD(k).t; if (ty >= 0) VL[ty] += 6 * Math.log2(1 + f.n); tot += f.n; });
+  VP = Math.log10(1 + tot) + 1;
+}
+function makePlan() {
+  vis();
+  const wts = VL.slice(); wts.push(Math.max(1, VP * 3));
+  const tot = wts.reduce((a, b) => a + b, 0);
+  const n = Math.max(3, Math.min(19, 2 + Math.floor(VL.reduce((a, b) => a + b, 0) / 8 + VP)));
+  const q = wts.map(w => w / tot * n), cnt = q.map(Math.floor); const left = n - cnt.reduce((a, b) => a + b, 0);
+  q.map((v, i) => [v - cnt[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => cnt[i]++);
+  const types = []; let k = 0; const rem = cnt.slice();
+  while (types.length < n && k < 500) { if (rem[k % 7] > 0) { types.push(k % 7); rem[k % 7]--; } k++; }
+  plan = Array(19).fill(-1); types.forEach((t, i) => plan[ORDER[i]] = t);
+}
+const tierOf = L => Math.min(3, Math.floor(L / 30));
+function bHouse(x) { box(x - 3, GY - 4, 7, 4); K(); for (let i = 0; i < 4; i++) R(x - 4 + i, GY - 5 - i, 9 - 2 * i, 1); P(x, GY - 2); P(x, GY - 1); }
+function bAgri(x, t, f) { const h = 6 + t * 2; box(x - 2, GY - h, 4, h); K(); R(x - 1, GY - h - 1, 2, 1); for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i += 2) { P(x + i, GY + 3 + r * 2); if ((i + r + (f >> 4)) % 4 === 0) P(x + i, GY + 2 + r * 2); } }
+function bInd(x, t, f) { const h = 5 + t; box(x - 4, GY - h, 9, h); K(); for (let i = 0; i < 3; i++) { P(x - 4 + i * 3, GY - h - 1); P(x - 3 + i * 3, GY - h - 2); } const ch = 5 + t * 2; box(x + 2, GY - h - ch, 2, ch); K(); for (let s = 0; s < 3; s++) { const ph = (f * 0.25 + s * 5) % 15, sy = GY - h - ch - 2 - ph, sx = x + 3 + Math.sin((f + s * 9) * 0.1) * 1.5 + ph * 0.3; if (ph < 13) { P(sx, sy); P(sx - 1, sy + 1); P(sx + 1, sy + 1); P(sx, sy + 2); } } P(x - 2, GY - 3); P(x, GY - 3); }
+function bCom(x, t) { const h = 4 + t * 2; box(x - 4, GY - h, 9, h); K(); for (let i = 0; i < 9; i += 2) R(x - 4 + i, GY - h - 2, 1, 2); R(x - 5, GY - h - 3, 11, 1); P(x - 2, GY - 2); P(x + 2, GY - 2); }
+function bSci(x, t, f) { const h = 8 + t * 3; box(x - 2, GY - h, 5, h); K(); R(x - 1, GY - h - 1, 3, 1); P(x - 2, GY - h); P(x + 2, GY - h); R(x, GY - h - 3, 1, 2); if (t >= 2) P(x + 1 + Math.round(Math.sin(f * 0.03) * 2), GY - h - 3); for (let i = 0; i < t + 1; i++) P(x, GY - h + 2 + i * 3); if (t >= 3) { box(x + 4, GY - 9, 3, 9); K(); P(x + 5, GY - 10); P(x + 5, GY - 11); } }
+function bMil(x, t, f) { const h = 7 + t * 2; box(x - 4, GY - h, 9, h); K(); for (let i = 0; i < 9; i += 2) R(x - 4 + i, GY - h - 2, 1, 2); R(x - 1, GY - 3, 3, 3); R(x, GY - h - 7, 1, 5); const wv = Math.round(Math.sin(f * 0.2)); R(x + 1, GY - h - 7, 3, 1); R(x + 1, GY - h - 6, 3 + wv, 1); }
+function bCul(x, t) { const n = 2 + t; let y = GY; for (let k = 0; k < n; k++) { const w = Math.max(1, 7 - k * 2); box(x - (w >> 1), y - 3, w, 3); K(); R(x - (w >> 1) - 2, y - 4, w + 4, 1); P(x - (w >> 1) - 2, y - 5); P(x + (w >> 1) + 2, y - 5); y -= 4; } K(); R(x, y - 3, 1, 3); }
+const BF = [bAgri, bInd, bCom, bSci, bMil, bCul, bHouse];
+function cloud(x, y, w) { K(); R(x, y + 1, w, 3); R(x + 2, y, w - 4, 5); Wc(); R(x + 1, y + 2, w - 2, 1); R(x + 3, y + 1, w - 6, 3); }
+// 隠し施設の空の絵（建てると現れる）
+const hasEx = j => { const f = S.fac[NB + j]; return f && f.n > 0 && unlocked(S, NB + j); };
+function ring(cx, cy, rx, ry, step, ph, skip) { for (let a = 0; a < 6.283; a += step) { if (skip && ((a + ph) * 3 % 2) < 1) continue; P(cx + Math.cos(a + ph) * rx, cy + Math.sin(a + ph) * ry); } }
+function skyEx(f) {
+  K();
+  if (hasEx(5)) { const mx = 62, my = 11; Wc(); for (let y = -5; y <= 5; y++) { const w = Math.floor(Math.sqrt(30 - y * y)); R(mx - w, my + y, w * 2 + 1, 1); } K(); ring(mx, my, 5.5, 5.5, 0.1, 0); P(mx - 2, my - 1); P(mx + 1, my + 2); R(mx - 2, my - 7, 1, 1); R(mx, my - 7, 2, 1); R(mx + 3, my - 6, 1, 1); if ((f >> 3) % 2) P(mx + 1, my - 8); }
+  if (hasEx(7)) { ring(140, 12, 11, 4, 0.18, f * 0.03, true); ring(140, 12, 4, 11, 0.18, -f * 0.025, true); }
+  if (hasEx(8)) { const bx = 100, by = 17; for (let i = 0; i < 26; i++) { const a = i * 0.24 + f * 0.12, r = 6 + ((i * 5 + f) % 30) / 6; P(bx + Math.cos(a) * r * 1.8, by + Math.sin(a) * r * 0.55); } Wc(); R(bx - 5, by - 4, 11, 9); K(); for (let y = -3; y <= 3; y++) { const w = Math.floor(Math.sqrt(12 - y * y)); R(bx - w, by + y, w * 2 + 1, 1); } }
+  if (hasEx(9)) { const cx = 38, cy = 30, ph = f * 0.05; for (let i = 0; i < 6; i++) { const a = ph + i * 1.047, b = ph + (i + 1) * 1.047; for (let s = 0; s <= 1; s += 0.2) P(cx + (Math.cos(a) * (1 - s) + Math.cos(b) * s) * 5, cy + (Math.sin(a) * (1 - s) + Math.sin(b) * s) * 5); } if ((f >> 2) % 3 === 0) P(cx, cy); }
+  if (hasEx(10)) { ring(80, 36, 7, 10, 0.16, f * 0.08, true); ring(80, 36, 4, 7, 0.3, -f * 0.1, false); }
+  if (hasEx(11)) for (let i = 0; i < 5; i++) { const x = 15 + i * 28 + Math.sin(f * 0.05 + i) * 3, y = 40 + Math.cos(f * 0.04 + i * 2) * 3; const g = Math.floor(hash(i + (f >> 5)) * 4); if (g === 0) { R(x, y, 3, 1); R(x + 1, y, 1, 3); } else if (g === 1) { R(x, y, 1, 3); R(x + 2, y, 1, 3); P(x + 1, y + 1); } else if (g === 2) { R(x, y, 3, 1); R(x, y + 2, 3, 1); P(x + 1, y + 1); } else { P(x + 1, y); R(x, y + 1, 3, 1); P(x + 1, y + 2); } }
+  for (let j = 12; j < S.fac.length - NB; j++) if (hasEx(j)) { const cx = 10 + hash(j) * 140, cy = 6 + hash(j + 7) * 34, n = 3 + j % 5, ph = f * 0.03 * (j % 2 ? 1 : -1); for (let i = 0; i < n; i++) { const a = ph + i * 6.283 / n, b = ph + (i + 1) * 6.283 / n; for (let s = 0; s <= 1; s += 0.25) P(cx + (Math.cos(a) * (1 - s) + Math.cos(b) * s) * 4, cy + (Math.sin(a) * (1 - s) + Math.sin(b) * s) * 4); } }
+  if (hasEx(4)) { const x = ((f * 0.35) % (W + 40)) - 20, y = 25; R(x - 8, y, 17, 1); box(x - 2, y - 1, 5, 3); K(); for (const s of [-8, -6, 6, 8]) for (let yy = -3; yy <= 3; yy++) if (yy !== 0 && (yy + s) % 2 === 0) P(x + s, y + yy); R(x - 7, y - 3, 1, 7); R(x + 7, y - 3, 1, 7); }
+  if (hasEx(2)) { const n = Math.min(3, 1 + Math.floor(Math.log10(1 + S.fac[NB + 2].n))); for (let i = 0; i < n; i++) { const x = ((f * (0.7 + i * 0.2) + i * 61) % (W + 20)) - 10, y = 7 + i * 7; box(x - 1, y - 1, 3, 3); K(); R(x - 5, y, 3, 1); R(x + 3, y, 3, 1); P(x - 5, y - 1); P(x + 5, y + 1); P(x, y - 2); } }
+}
+function groundEx(f) {
+  K();
+  if (hasEx(6)) { const x = 120; for (let y = 0; y < GY; y += 1) if (y % 3) P(x, y); const cy = GY - 4 - ((f * 0.6) % (GY - 6)); box(x - 1, cy, 3, 3); K(); }
+  if (hasEx(3)) { const x = 151, ph = f % 220; let y = GY - 9; if (ph > 150) y -= Math.pow(ph - 150, 1.6) * 0.12; K(); R(x - 3, GY - 1, 7, 1); if (y > -12) { box(x - 1, y, 3, 8); K(); P(x, y - 1); P(x - 2, y + 6); P(x + 2, y + 6); P(x - 2, y + 7); P(x + 2, y + 7); if (ph > 140) for (let i = 0; i < 4; i++) P(x - 1 + Math.floor(Math.random() * 3), y + 9 + Math.random() * 4); } }
+}
+const parts = [];
+function draw(f) {
+  const depth = S.stats.maxDepth, inv = depth >= 9 ? 1 : 0, fl = (flash > 0 && flash % 2) ? 1 : 0;
+  ink = fl ^ inv ? PAP : INK; pap = fl ^ inv ? INK : PAP;
+  Wc(); R(0, 0, W, H); K();
+  if (depth >= 2) for (let i = 0; i < 40; i++) { if ((f + i * 7) % 60 > 3) P(hash(i) * W, hash(i + 99) * 34); }
+  if (depth >= 4) { const px = 26, py = 13; for (let a = 0; a < 6.28; a += 0.05) P(px + Math.cos(a) * 5, py + Math.sin(a) * 5); for (let a = 0; a < 6.28; a += 0.04) { const rx = px + Math.cos(a) * 10, ry = py + Math.sin(a) * 2.5; if (!(Math.sin(a) < 0 && Math.abs(rx - px) < 5)) P(rx, ry); } }
+  if (depth >= 6) for (let i = 0; i < 90; i++) { const a = i * 0.21 + f * 0.004, r = i * 0.17; P(80 + Math.cos(a) * r * 1.6, 15 + Math.sin(a) * r * 0.6); P(80 - Math.cos(a) * r * 1.6, 15 - Math.sin(a) * r * 0.6); }
+  const sx = 140, sy = 12; for (let a = 0; a < 6.28; a += 0.12) P(sx + Math.cos(a) * 5, sy + Math.sin(a) * 5);
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + f * 0.01; P(sx + Math.cos(a) * 8, sy + Math.sin(a) * 8); }
+  if (depth < 6) for (let i = 0; i < 3; i++) cloud(((f * (0.08 + i * 0.03) + i * 60) % (W + 30)) - 25, 6 + i * 8, 14 + i * 3);
+  skyEx(f);
+  K(); for (let x = 0; x < W; x++) { const t = Math.round(GY - MT[x]); P(x, t); for (let y = t + 2; y < GY; y++) if ((x % 4 === 0 && y % 4 === 0) || (x % 4 === 2 && y % 4 === 2)) P(x, y); }
+  R(0, GY, W, 1); for (let x = 0; x < W; x += 3) P(x + ((x >> 2) & 1), GY + 9); R(0, GY + 12, W, 1); for (let x = 0; x < W; x += 4) P(x, GY + 14);
+  for (let x = 1; x < W; x += 6) for (let y = GY + 17; y < H; y += 4) P(x + ((y >> 2) & 1) * 3, y);
+  if (f - planT > 15) { makePlan(); planT = f; }
+  for (let i = 0; i < 19; i++) { const t = plan[i]; if (t >= 0) BF[t](SLOTX[i], t < 6 ? tierOf(VL[t]) : 0, f + i * 13); }
+  groundEx(f);
+  K(); const np = Math.max(1, Math.min(34, Math.round(VP * 6)));
+  for (let i = 0; i < np; i++) { const sp = (hash(i + 5) - 0.5) * 0.8, x = ((hash(i) * W + f * sp) % W + W) % W, y = GY + 10 + (i % 2); P(x, y - 1); P(x, y); if ((f >> 2) % 2) P(x - 1, y + 1); else P(x + 1, y + 1); }
+  // 産出の粒（コイン）
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    if (!p.x) { const slots = plan.map((t, s) => t === p.t ? s : -1).filter(s => s >= 0); const s = slots.length ? slots[(p.k + p.born) % slots.length] : 9; p.x = SLOTX[s]; p.y = GY - 14; }
+    const age = f - p.born; if (age > 12) { parts.splice(i, 1); continue; }
+    const y = p.y - age * 1.2; K(); P(p.x - 1, y); P(p.x + 1, y); P(p.x, y - 1); P(p.x, y + 1);
+  }
+  if (flash > 0) flash--;
+}
+
+// ===== DB同期 =====
+let dbRef = null, dbBusy = false, dbLast = 0;
+async function dbInit() {
+  try {
+    const cl = window.claude; if (!cl || !cl.use) return;
+    const db = await cl.use('db'); const user = await cl.use('user'); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const ref = db.doc('data/users/' + id + '/save2');
+    const snap = await ref.get();
+    if (snap.exists) {
+      const r = snap.data();
+      if (r && r.s) { const R2 = JSON.parse(r.s); if (R2 && R2.v === 2 && R2.stats && (R2.stats.time || 0) > (S.stats.time || 0) + 1) { S = migrate(R2); offline(R2.savedAt || Date.now()); save(); setTab(S.tab || 0); banner('アカウントの保存から復元した'); } }
+    } else if (snap.metadata && snap.metadata.fromCache) return;
+    dbRef = ref; dbPush(true);
+  } catch (e) { }
+}
+async function dbPush(force) {
+  if (!dbRef || dbBusy) return; if (!force && Date.now() - dbLast < 30000) return;
+  dbBusy = true; dbLast = Date.now();
+  try { S.savedAt = Date.now(); await dbRef.set({ s: JSON.stringify(S), at: S.savedAt }); } catch (e) { }
+  dbBusy = false;
+}
+
+// ===== 起動 =====
+function start(hotData) {
+  let loc = null; try { loc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
+  let best = loc; if (hotData && hotData.layers && hotData.v === 2 && (!best || (hotData.savedAt || 0) > (best.savedAt || 0))) best = hotData;
+  const fresh = !best || best.v !== 2;
+  S = migrate(best);
+  if (fresh) logf('建国。畑がひとつだけある。押して耕そう', true); else offline(S.savedAt || Date.now());
+  S.gms = gmsN();
+  window.claude?.hot?.snapshot?.(() => { S.savedAt = Date.now(); return S; });
+  cols(); setTab(S.tab || 0);
+  let last = performance.now(), lastUi = 0, lastSave = Date.now(), lastDraw = 0;
+  function loop(now) {
+    const el = (now - last) / 1000; last = now;
+    if (el > 0) { if (el > 1) catchUp(el); else step(S, el, logf, onPay); }
+    if (now - lastDraw > 80) { lastDraw = now; draw(frame++); }
+    bars();
+    if (now - lastUi > 200) { lastUi = now; update(); if (banT && now > banT) { $('banner').style.display = 'none'; banT = 0; } }
+    if (Date.now() - lastSave > 5000) { lastSave = Date.now(); save(); dbPush(false); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); dbPush(true); } });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', cols);
+  new MutationObserver(cols).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  dbInit();
+}
+const hot = window.claude?.hot;
+if (hot && hot.ready) hot.ready(start); else start(hot?.data ?? null);
+}
+</script>
+<script src="../../back.js"></script>
+</body>
+</html>

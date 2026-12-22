@@ -1,0 +1,1374 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>四騎包囲</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACuklEQVRYCa1VPYsVMRTNLE8QltdsqaIIi40ggo0saydY2FiKLiLa2Nj4B8TC1kYEG2Ura1vBzg9sBBsbm0VRy20WQbAY58ScuyeZZJJRH8zLzb3nnPuRzHvd+sUN96+fa5dPjSQ+fdkb+XKOlZwz8fXJvrSdwiHGJ+Ivot1/2kj3LKorSbdMAFwKlXTMPyc5SHMmgCLQCVfwXTj/fvls6fduc3T2Ef4PaP+7dQJk1CbRn3l9yD18sQa8jh08fajn5hZgxJJx/cdPhPpMEUqxRloK0E4oQgGu9GOFTzmw+SDOj+fOuQMkco2Sh87d9upBxv1R3L6wy32Ep7O1AHSQFcCtP3F0GSUOWJ1ClosiWgsAtlRESbzkh5Z9Wu6AgQdDu3JnN477GKawd2X/9cNx4JHxqwZtrzVnAiQWV70H7ze/F3FDwBpZsIt3b3emCBoDuSdPA3oB1T9l2wRygiCe/vbL8x9//jqlMzeG++Gn0HwHbh07Uk3Cs8cafoiqHJtAFTkASlMCF/8F26vOPVp546WIxdHS9oHka1YBCXe0RXJNNpGcl7BvPQJ9p9X2ReAPKE0eqmOitFhoeJ2WAgDsPhw+ABFPenrzHGz74JXTzkOgy/iMQ0ztCHpNDBKS33jyKhVK99o5bF94CsJ+qoCIxK5zyfU3ZOjakssdMF8owrS7rftXc4XBZ6ASoOBPkxksTE91u9IEFOSeP3jpRS7dOW9iEwa4VgQnF/CRLny5AkagxsQhR3XxxQ2F+Tx8C7DhU1OAgHUIsN6BCpnJDcYCzKEGRy8+TewLkYtGmGGS8TPO1eN4BB1Gsnbyrg/ufrznYMvoTRQACPNtSN71CMdMU+tCq5SEk8mDoD9DEY+Sq65gRiYngEAkMEIODhFFcuB1zVGqPi2gChYAjky2f29OXsIGWU6NawMlhvwGjPHD9Nvr1z8AAAAASUVORK5CYII=">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+/* Layout: one narrow column of pixel panels — header, toolbar, status, board, message box, unit tray, rules.
+   Deliberate single dark dungeon look to sit with the sprites. */
+:root {
+  --bg: #17151d;
+  --panel: #2a2633;
+  --panel-hi: #3a3546;
+  --edge: #0b0a0f;
+  --ink: #f2ead6;
+  --muted: #9d97a8;
+  --wall: #748F93;
+  --floor: #4a3a3e;
+  --unit: #4f7cff;
+  --pick: #ffd23f;
+  --enemy: #e0473a;
+  --ok: #3fbf6f;
+  --warn: #ff5a4a;
+  --range-board: rgba(110, 150, 255, .34);
+  --range-edge: #a9c2ff;
+  --f-pix: "DotGothic16", "Hiragino Kaku Gothic StdN", "Yu Gothic", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-pix); font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: none; font-smooth: never;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 40px;
+}
+button { font-family: var(--f-pix); }
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* pixel panel: hard 2px outline + bevel, no blur, no radius */
+.px { background: var(--panel); border: 2px solid var(--edge); box-shadow: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 rgba(0,0,0,.35), 0 3px 0 var(--edge); }
+
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--f-pix); font-weight: 400; font-size: 32px; line-height: 1; margin: 0; letter-spacing: .06em; color: var(--ink); text-shadow: 3px 3px 0 var(--edge), 0 0 0 transparent; }
+h1 small { display: block; font-size: 12px; color: var(--muted); letter-spacing: .12em; margin-top: 8px; text-shadow: none; }
+.settings { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; }
+.settings .lbl { font-size: 12px; color: var(--muted); letter-spacing: .1em; }
+.seg { display: inline-flex; gap: 0; justify-self: start; }
+.seg button { border: 2px solid var(--edge); margin-left: -2px; background: var(--panel); color: var(--muted); font-size: 13px; padding: 5px 10px; cursor: pointer; box-shadow: inset 2px 2px 0 var(--panel-hi), 0 3px 0 var(--edge); }
+.seg button:first-child { margin-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--wall); color: var(--edge); box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), 0 3px 0 var(--edge); }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { border: 2px solid var(--edge); background: var(--panel); color: var(--ink); font-size: 14px; padding: 7px 12px 6px; cursor: pointer; box-shadow: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 rgba(0,0,0,.35), 0 3px 0 var(--edge); }
+.btn:active { transform: translateY(3px); box-shadow: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 rgba(0,0,0,.35); }
+.btn.primary { background: var(--wall); color: var(--edge); box-shadow: inset 2px 2px 0 rgba(255,255,255,.3), inset -2px -2px 0 rgba(0,0,0,.25), 0 3px 0 var(--edge); }
+.btn.danger { background: var(--warn); color: var(--edge); }
+#btn-answer { min-width: 7.5em; }
+.btn:focus-visible, .seg button:focus-visible, .cell:focus-visible, .card:focus-visible, summary:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+.status { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; gap: 8px; flex-wrap: wrap; }
+.status b { color: var(--ink); font-weight: 400; }
+
+.board-frame { border: 4px solid var(--edge); box-shadow: 0 0 0 2px var(--wall), 0 0 0 6px var(--edge), 0 8px 0 2px var(--edge); margin: 6px; }
+.board { position: relative; width: 100%; aspect-ratio: 1; max-width: 100%; user-select: none; -webkit-user-select: none; background: var(--floor); }
+.board .grid, .board .tk { position: absolute; inset: 0; display: grid; }
+.board .tk { pointer-events: none; z-index: 2; }
+.board .wl { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.wl div { position: absolute; }
+.wl .o { display: none; }
+.wl .f { background: var(--wall); }
+.pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+.cell { position: relative; border: 0; padding: 0; margin: 0; background-size: 100% 100%; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cell.range::after { content: ""; position: absolute; inset: 0; background: var(--range-board); box-shadow: inset 0 0 0 2px var(--range-edge); pointer-events: none; }
+.cell:focus-visible { outline-offset: -3px; z-index: 3; }
+.tk > div { position: relative; display: grid; place-items: center; }
+
+.spr { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; position: relative; }
+/* stepped "pixel oval" under the feet */
+.unit { width: 100%; height: 100%; position: relative; }
+.unit::before { content: ""; position: absolute; left: 16%; right: 16%; bottom: 4%; height: 18%; background: var(--unit);
+  clip-path: polygon(20% 0, 80% 0, 80% 25%, 100% 25%, 100% 75%, 80% 75%, 80% 100%, 20% 100%, 20% 75%, 0 75%, 0 25%, 20% 25%); }
+.unit.sel::before { background: var(--pick); }
+.unit.clash::before { background: var(--warn); }
+.unit.reveal::before { background: var(--ok); }
+.unit.clash::after { content: "!"; position: absolute; top: 3%; right: 3%; width: 16px; height: 16px; background: var(--warn); color: var(--edge); border: 2px solid var(--edge); font: 12px/12px var(--f-pix); text-align: center; z-index: 2; }
+.unit .rot { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.unit .rot::before { content: ""; position: absolute; width: 12px; height: 8px; top: 1px; left: calc(50% - 6px); background: var(--ink);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 100%, 0 100%, 0 33%, 33% 33%); filter: drop-shadow(0 2px 0 var(--edge)); }
+
+.enemy { width: 100%; height: 100%; position: relative; }
+.enemy .pips { position: absolute; bottom: 3%; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; z-index: 1; }
+.enemy .pips i { width: 7px; height: 7px; border: 2px solid var(--edge); background: var(--panel-hi); }
+.enemy .pips i.on { background: var(--enemy); }
+.enemy .pips i.over { background: var(--pick); }
+.enemy.down .spr { filter: grayscale(1) brightness(.75); opacity: .45; }
+.enemy.down .pips i.on { background: var(--ok); }
+.enemy.down::after { content: "✓"; position: absolute; top: 3%; right: 3%; width: 16px; height: 16px; background: var(--ok); color: var(--edge); border: 2px solid var(--edge); font: 11px/12px var(--f-pix); text-align: center; }
+.enemy.over .spr { animation: shake .4s steps(4); }
+@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+.msg { min-height: 2.6em; font-size: 14px; padding: 8px 12px; color: var(--ink); display: flex; align-items: center; justify-content: center; text-align: center; }
+.msg.win { color: var(--ok); font-size: 16px; }
+.msg.bad { color: var(--warn); }
+
+.tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.card { border: 2px solid var(--edge); background: var(--panel); padding: 6px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--ink); min-width: 0;
+  box-shadow: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 rgba(0,0,0,.35), 0 3px 0 var(--edge); }
+.card .badge { width: 48px; height: 48px; display: grid; place-items: center; background: var(--floor); border: 2px solid var(--edge); }
+.card .nm { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; letter-spacing: -.04em; }
+.card .st { font-size: 10px; color: var(--muted); }
+.card.sel { background: var(--panel-hi); box-shadow: 0 0 0 2px var(--pick), inset 2px 2px 0 rgba(255,255,255,.12), 0 3px 0 var(--edge); }
+.card.sel .st { color: var(--pick); }
+.card.onboard .badge img { opacity: .3; }
+.card.onboard.sel .badge img { opacity: 1; }
+
+.mini { display: grid; gap: 1px; background: var(--edge); border: 1px solid var(--edge); }
+.mini span { width: 7px; height: 7px; background: var(--panel-hi); }
+.mini span.a { background: var(--unit); }
+.mini span.u { background: var(--pick); }
+
+details { padding: 4px 14px; }
+summary { cursor: pointer; padding: 8px 0; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▶ "; color: var(--wall); }
+details[open] summary::before { content: "▼ "; }
+.rules { font-size: 14px; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.rules h3 { font-size: 12px; font-weight: 400; letter-spacing: .14em; color: var(--wall); margin: 6px 0 0; }
+.rules p { margin: 0; max-width: 62ch; }
+.rules b { font-weight: 400; color: var(--pick); }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+.legend img { width: 40px; height: 40px; background: var(--floor); border: 2px solid var(--edge); }
+.unitrules { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.unitrules > div { display: flex; gap: 10px; align-items: center; }
+.unitrules b { display: block; font-size: 13px; color: var(--ink); }
+.unitrules small { color: var(--muted); font-size: 11px; line-height: 1.4; display: block; }
+/* ---- tower mode ---- */
+.hud { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.hud-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hud .floor { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hud .floor small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+.hud .floor.boss { color: var(--warn); }
+.hearts { display: flex; gap: 4px; }
+.hearts i { width: 18px; height: 16px; background: var(--warn);
+  clip-path: polygon(11% 0, 39% 0, 39% 12%, 61% 12%, 61% 0, 89% 0, 89% 12%, 100% 12%, 100% 50%, 89% 50%, 89% 62%, 78% 62%, 78% 75%, 67% 75%, 67% 88%, 56% 88%, 56% 100%, 44% 100%, 44% 88%, 33% 88%, 33% 75%, 22% 75%, 22% 62%, 11% 62%, 11% 50%, 0 50%, 0 12%, 11% 12%); }
+.hearts i.empty { background: var(--panel-hi); }
+.hearts i.lost { background: var(--edge); opacity: .6; }
+.hud .time { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; }
+.hud .time.low { color: var(--warn); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.tbar { height: 8px; background: var(--edge); border: 2px solid var(--edge); }
+.tbar i { display: block; height: 100%; background: var(--pick); width: 100%; }
+.tbar i.low { background: var(--warn); }
+.hud-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 11px; color: var(--muted); }
+.chip { border: 2px solid var(--edge); background: var(--bg); padding: 1px 6px; color: var(--ink); }
+.chip.debuff { color: var(--warn); }
+
+.tpanel { padding: 14px; display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; }
+.tpanel h2 { margin: 0; font-weight: 400; font-size: 22px; letter-spacing: .06em; }
+.tpanel h2.good { color: var(--ok); }
+.tpanel h2.bad { color: var(--warn); }
+.tpanel p { margin: 0; font-size: 13px; color: var(--muted); }
+.tpanel .big { font-size: 15px; color: var(--ink); }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.opt { border: 2px solid var(--edge); background: var(--bg); color: var(--ink); padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  box-shadow: inset 2px 2px 0 var(--panel-hi), 0 3px 0 var(--edge); text-align: center; }
+.opt b { font-weight: 400; font-size: 14px; color: var(--warn); overflow-wrap: anywhere; }
+.opt small { font-size: 11px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.opt:hover, .opt:focus-visible { background: var(--panel-hi); outline: 2px solid var(--pick); outline-offset: 0; }
+.opt:active { transform: translateY(3px); box-shadow: inset 2px 2px 0 var(--panel-hi); }
+@media (max-width: 420px) { .opts { grid-template-columns: 1fr; } .opt { flex-direction: row; justify-content: space-between; align-items: center; text-align: left; padding: 10px 12px; } .opt small { text-align: right; } }
+
+.card.locked { opacity: .35; cursor: not-allowed; }
+.card.locked .badge img { filter: grayscale(1); }
+.card.locked .st { color: var(--muted); }
+
+.enemy.boss .spr { filter: drop-shadow(1px 0 0 var(--warn)) drop-shadow(-1px 0 0 var(--warn)) drop-shadow(0 1px 0 var(--warn)) drop-shadow(0 -1px 0 var(--warn)); transform: scale(1.08); }
+.enemy.boss .btag { position: absolute; top: 2%; left: 2%; background: var(--warn); color: var(--edge); font-size: 9px; line-height: 1; padding: 2px 3px; border: 1px solid var(--edge); z-index: 1; }
+.enemy .bhp { position: absolute; bottom: 2%; left: 4%; right: 4%; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; z-index: 1; }
+.enemy .bhp i { width: 6px; height: 6px; border: 1px solid var(--edge); background: var(--warn); }
+.enemy .bhp i.dmg { background: var(--pick); animation: blink .8s steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>四騎包囲<small>4体を配置して敵を全滅させる</small></h1>
+    <div class="seg" role="group" aria-label="モード">
+      <button id="md-free" data-mode="free">フリー</button>
+      <button id="md-tower" data-mode="tower">タワー</button>
+    </div>
+  </header>
+
+  <div id="tower-hud" class="hud px" hidden>
+    <div class="hud-top">
+      <div class="floor" id="tw-floor">1<small>F / 10F</small></div>
+      <div class="hearts" id="tw-hp" aria-label="HP"></div>
+      <div class="time" id="tw-time">3:00</div>
+    </div>
+    <div class="tbar"><i id="tw-bar"></i></div>
+    <div class="hud-meta" id="tw-meta"></div>
+  </div>
+
+  <div class="settings" id="free-settings">
+    <span class="lbl">サイズ</span>
+    <div class="seg" role="group" aria-label="盤面サイズ">
+      <button id="lv-easy" data-lv="easy">5×5</button>
+      <button id="lv-normal" data-lv="normal">6×6</button>
+      <button id="lv-hard" data-lv="hard">7×7</button>
+    </div>
+    <span class="lbl">難易度</span>
+    <div class="seg" role="group" aria-label="難易度">
+      <button id="df-easy" data-diff="easy">かんたん</button>
+      <button id="df-normal" data-diff="normal">ふつう</button>
+      <button id="df-hard" data-diff="hard">むずかしい</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btn-new">新しい盤面</button>
+    <button class="btn" id="btn-reset">配置を戻す</button>
+    <button class="btn" id="btn-answer">答えを見る</button>
+    <button class="btn" id="btn-quit" hidden>最初から</button>
+  </div>
+
+  <div class="status">
+    <span id="st-seed-wrap">盤面 <b id="st-seed">—</b></span>
+    <span>配置 <b id="st-placed">0/4</b>　撃破 <b id="st-down">0/0</b></span>
+  </div>
+
+  <div class="board-frame"><div class="board" id="board"></div></div>
+  <div class="msg px" id="msg" aria-live="polite">ユニットを選んでマスをタップ</div>
+  <div class="tpanel px" id="tower-panel" hidden aria-live="polite"></div>
+
+  <div class="tray" id="tray"></div>
+
+  <details id="rules-box" class="px">
+    <summary>ルール</summary>
+    <div class="rules">
+      <p>5体のうち<b>ちょうど4体</b>を盤面に置き、すべての敵を同時に撃破すればクリア。どの1体を使わないかは盤面からは分かりません。答えは常にひとつです。</p>
+      <h3>ユニット（青＝攻撃範囲）</h3>
+      <div class="unitrules" id="unit-rules"></div>
+      <p>範囲内の敵は全員まとめて攻撃します。ランサーの攻撃は敵を貫通します。ユニットは敵のいるマスには置けません。</p>
+      <p><b>味方を攻撃範囲に入れてはいけません。</b>どのユニットの攻撃範囲にも、ほかのユニットがいない配置にしてください（壁で範囲が遮られていればOK）。</p>
+      <h3>壁</h3>
+      <p>ナイト・ローグ・ランサーの攻撃は壁の向こうに届きません。ランサーは壁で止まり、その先にも届きません。ローグの斜め攻撃は「横→縦」「縦→横」の2つの回り道が両方とも壁でふさがれているときだけ届きません。アーチャーとメイジは壁を無視します。</p>
+      <h3>敵</h3>
+      <div class="legend">
+        <img class="pix" id="lg-e0" alt=""><p><b>ゴブリン</b>：1体以上の攻撃で撃破。</p>
+        <img class="pix" id="lg-e2" alt=""><p><b>スケルトン</b>：ちょうど2体の攻撃で撃破。</p>
+        <img class="pix" id="lg-e3" alt=""><p><b>デーモン</b>：ちょうど3体の攻撃で撃破。</p>
+        <img class="pix" id="lg-e4" alt=""><p><b>ドラゴン</b>：ちょうど4体の攻撃で撃破。</p>
+      </div>
+      <p>人数指定の敵は、多すぎても少なすぎても倒せません。敵の足元の点は、いま受けている攻撃の数です。ランサーは配置すると最も都合の良い向きに自動で回ります。</p>
+      <h3>タワー</h3>
+      <p>10Fの踏破を目指すモードです。HPは3。1盤面の制限時間は3分です。時間切れか答えを見るとHPが1減り、同じ階を別の盤面でやり直します。</p>
+      <p>1Fは5×5で、使わないユニットはグレー表示されます。上の階ほど敵（ヒント）が減っていきます。</p>
+      <p>階を踏破するたびに、3つのデメリットから1つを選びます。<b>難易度・制限時間・ボスHP</b>は、選択肢に出たのに見送ると次に出たときの量が増えます（取るとリセット）。グレーアウト解除は3Fで強制されます。</p>
+      <p>10Fはボス戦です。ボスは1体以上の攻撃で条件を満たす敵で、正解の配置でボスを攻撃している人数だけダメージを与えます。ボスHP（足元の四角）が0になるまで盤面が続き、盤面ごとに時間はリセットされます。</p>
+    </div>
+  </details>
+</div>
+
+<script>
+// ===== Game logic (pure, deterministic) =====
+const TYPES = ['K', 'R', 'A', 'B', 'L'];
+const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]]; // N E S W
+const LEVELS = {
+  easy:   { n: 5, walls: 5,  maxE: 7 },
+  normal: { n: 6, walls: 8,  maxE: 8 },
+  hard:   { n: 7, walls: 12, maxE: 9 }
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function inB(n, r, c) { return r >= 0 && c >= 0 && r < n && c < n; }
+
+function wallBetween(b, r1, c1, r2, c2) {
+  if (r1 === r2) return b.v[r1 * (b.n - 1) + Math.min(c1, c2)] === 1;
+  return b.h[Math.min(r1, r2) * b.n + c1] === 1;
+}
+
+// Cells a unit attacks (walls applied). dir only matters for L.
+function targets(b, t, r, c, dir) {
+  const n = b.n, out = [];
+  const push = (rr, cc) => { if (inB(n, rr, cc)) out.push(rr * n + cc); };
+  if (t === 'K') {
+    for (const [dr, dc] of DIRS) {
+      const rr = r + dr, cc = c + dc;
+      if (inB(n, rr, cc) && !wallBetween(b, r, c, rr, cc)) out.push(rr * n + cc);
+    }
+  } else if (t === 'R') {
+    for (const dr of [-1, 1]) for (const dc of [-1, 1]) {
+      const rr = r + dr, cc = c + dc;
+      if (!inB(n, rr, cc)) continue;
+      const pathA = wallBetween(b, r, c, r, cc) || wallBetween(b, r, cc, rr, cc);
+      const pathB = wallBetween(b, r, c, rr, c) || wallBetween(b, rr, c, rr, cc);
+      if (!(pathA && pathB)) out.push(rr * n + cc);
+    }
+  } else if (t === 'A') {
+    for (const [dr, dc] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) push(r + dr, c + dc);
+  } else if (t === 'B') {
+    for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) push(r + dr, c + dc);
+  } else if (t === 'L') {
+    const [dr, dc] = DIRS[dir];
+    let pr = r, pc = c;
+    for (let k = 0; k < 2; k++) {
+      const rr = pr + dr, cc = pc + dc;
+      if (!inB(n, rr, cc) || wallBetween(b, pr, pc, rr, cc)) break;
+      out.push(rr * n + cc); pr = rr; pc = cc;
+    }
+  }
+  return out;
+}
+
+// dr,dc = unit position - enemy position
+function shieldBlocks(shield, dr, dc) {
+  if (shield < 0) return false;
+  return (shield === 0 && dr < 0) || (shield === 2 && dr > 0) ||
+         (shield === 1 && dc > 0) || (shield === 3 && dc < 0);
+}
+
+function enemyIndex(b) {
+  const idx = new Int16Array(b.n * b.n).fill(-1);
+  b.enemies.forEach((e, i) => { idx[e.r * b.n + e.c] = i; });
+  return idx;
+}
+
+// Enemy indices effectively hit by a unit
+function hitList(b, eIdx, t, cell, dir) {
+  const n = b.n, r = Math.floor(cell / n), c = cell % n, out = [];
+  for (const tc of targets(b, t, r, c, dir)) {
+    const ei = eIdx[tc];
+    if (ei < 0) continue;
+    const e = b.enemies[ei];
+    if (shieldBlocks(e.shield, r - e.r, c - e.c)) continue;
+    out.push(ei);
+  }
+  return out;
+}
+
+function satisfied(e, cnt) { return e.need === 0 ? cnt >= 1 : cnt === e.need; }
+
+// placements: { K: {cell, dir}, ... } (missing = unused)
+function countHits(b, placements) {
+  const eIdx = enemyIndex(b);
+  const cnt = new Array(b.enemies.length).fill(0);
+  for (const t of TYPES) {
+    const p = placements[t];
+    if (!p) continue;
+    for (const ei of hitList(b, eIdx, t, p.cell, p.dir || 0)) cnt[ei]++;
+  }
+  return cnt;
+}
+
+function isWin(b, placements) {
+  const used = TYPES.filter(t => placements[t]).length;
+  if (used !== 4) return false;
+  if (allyConflicts(b, placements).size) return false;
+  const cnt = countHits(b, placements);
+  return b.enemies.every((e, i) => satisfied(e, cnt[i]));
+}
+
+// Types whose unit stands inside another ally's attack range (or whose range covers an ally)
+function allyConflicts(b, placements) {
+  const n = b.n, bad = new Set(), ts = TYPES.filter(t => placements[t]);
+  for (const a of ts) {
+    const p = placements[a];
+    const tg = targets(b, a, Math.floor(p.cell / n), p.cell % n, p.dir || 0);
+    for (const o of ts) if (o !== a && tg.includes(placements[o].cell)) { bad.add(a); bad.add(o); }
+  }
+  return bad;
+}
+
+// ===== Solver: counts distinct solutions (by unit type + cell), up to limit =====
+function solve(b, limit = 2) {
+  const n = b.n, E = b.enemies.length, eIdx = enemyIndex(b);
+  const byEnemy = TYPES.map(() => Array.from({ length: E }, () => []));
+  const optCount = new Array(E).fill(0);
+  TYPES.forEach((t, ti) => {
+    const dirs = t === 'L' ? [0, 1, 2, 3] : [0];
+    for (let cell = 0; cell < n * n; cell++) {
+      if (eIdx[cell] >= 0) continue;
+      for (const d of dirs) {
+        const hits = hitList(b, eIdx, t, cell, d);
+        if (!hits.length) continue;
+        const opt = { ti, cell, dir: d, hits, tg: new Set(targets(b, t, Math.floor(cell / n), cell % n, d)) };
+        for (const h of hits) { byEnemy[ti][h].push(opt); optCount[h]++; }
+      }
+    }
+  });
+
+  const cnt = new Array(E).fill(0);
+  const occ = new Uint8Array(n * n);
+  const placed = new Array(5).fill(null);
+  const sols = new Map();
+  let free = null, nodes = 0;
+
+  function stop() { return sols.size + (free ? 2 : 0) >= limit; }
+
+  function rec(nPlaced) {
+    nodes++;
+    if (stop()) return;
+    const remaining = 4 - nPlaced;
+    let pick = -1, best = Infinity, anyDef = false;
+    for (let e = 0; e < E; e++) {
+      const en = b.enemies[e];
+      const def = en.need === 0 ? (cnt[e] >= 1 ? 0 : 1) : en.need - cnt[e];
+      if (def > remaining) return;
+      if (def > 0) { anyDef = true; if (optCount[e] < best) { best = optCount[e]; pick = e; } }
+    }
+    if (!anyDef) {
+      const snap = placed.map(p => p && { cell: p.cell, dir: p.dir });
+      if (remaining === 0) {
+        const key = placed.map(p => p ? p.cell : -1).join(',');
+        if (!sols.has(key)) sols.set(key, snap);
+      } else if (!free) free = snap;
+      return;
+    }
+    if (remaining === 0) return;
+    for (let ti = 0; ti < 5; ti++) {
+      if (placed[ti]) continue;
+      for (const opt of byEnemy[ti][pick]) {
+        if (occ[opt.cell]) continue;
+        let clash = false;
+        for (const p of placed) if (p && (p.tg.has(opt.cell) || opt.tg.has(p.cell))) { clash = true; break; }
+        if (clash) continue;
+        let ok = true;
+        for (const h of opt.hits) {
+          cnt[h]++;
+          if (b.enemies[h].need > 0 && cnt[h] > b.enemies[h].need) ok = false;
+        }
+        if (ok) {
+          occ[opt.cell] = 1; placed[ti] = opt;
+          rec(nPlaced + 1);
+          occ[opt.cell] = 0; placed[ti] = null;
+        }
+        for (const h of opt.hits) cnt[h]--;
+        if (stop()) return;
+      }
+    }
+  }
+  rec(0);
+  const toPl = arr => { const o = {}; arr.forEach((p, i) => { if (p) o[TYPES[i]] = p; }); return o; };
+  return {
+    count: sols.size + (free ? 2 : 0),
+    nodes,
+    solutions: [...sols.values()].map(toPl),
+    free: free ? toPl(free) : null
+  };
+}
+
+// ===== Generator =====
+// tier > 0: build the board around one enemy that exactly `tier` units must hit (demon 3 / dragon 4)
+// boss: the featured enemy is a boss that needs only 1+ hits; `tier` is how many units hit it in the answer
+function generate(seed, levelKey, tier = 0, boss = false) {
+  const L = LEVELS[levelKey];
+  const rnd = mulberry32(seed * 2654435761 >>> 0);
+  const ri = k => Math.floor(rnd() * k);
+  const n = L.n;
+
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const b = { n, h: new Uint8Array((n - 1) * n), v: new Uint8Array(n * (n - 1)), enemies: [] };
+
+    // intended solution
+    const unused = TYPES[ri(5)];
+    const sol = {};
+    const usedCells = new Set();
+    let X = -1;
+    if (tier) {
+      X = ri(n * n);
+      const open = { n, h: new Uint8Array((n - 1) * n), v: new Uint8Array(n * (n - 1)), enemies: [] };
+      const pool = TYPES.filter(t => t !== unused);
+      for (let i = pool.length - 1; i > 0; i--) { const j = ri(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      let ok = true;
+      for (const t of pool.slice(0, tier)) {
+        const cands = [];
+        for (let cell = 0; cell < n * n; cell++) {
+          if (cell === X || usedCells.has(cell)) continue;
+          for (const d of (t === 'L' ? [0, 1, 2, 3] : [0])) {
+            if (targets(open, t, Math.floor(cell / n), cell % n, d).includes(X)) cands.push({ cell, dir: d });
+          }
+        }
+        if (!cands.length) { ok = false; break; }
+        const pick = cands[ri(cands.length)];
+        usedCells.add(pick.cell); sol[t] = pick;
+      }
+      if (!ok) continue;
+    }
+    for (const t of TYPES) {
+      if (t === unused || sol[t]) continue;
+      let cell;
+      do { cell = ri(n * n); } while (usedCells.has(cell) || cell === X);
+      usedCells.add(cell);
+      sol[t] = { cell, dir: t === 'L' ? ri(4) : 0 };
+    }
+
+    // walls: half near wall-sensitive units, half random
+    const addWallNear = cell => {
+      const r = Math.floor(cell / n), c = cell % n, d = ri(4);
+      const rr = r + DIRS[d][0], cc = c + DIRS[d][1];
+      if (!inB(n, rr, cc)) return;
+      if (r === rr) b.v[r * (n - 1) + Math.min(c, cc)] = 1; else b.h[Math.min(r, rr) * n + c] = 1;
+    };
+    const sensitive = ['K', 'R', 'L'].filter(t => sol[t]).map(t => sol[t].cell);
+    for (let w = 0; w < L.walls; w++) {
+      if (w % 2 === 0 && sensitive.length) {
+        const base = sensitive[ri(sensitive.length)];
+        const r = Math.floor(base / n), c = base % n;
+        const nr = Math.min(n - 1, Math.max(0, r + ri(3) - 1)), nc = Math.min(n - 1, Math.max(0, c + ri(3) - 1));
+        addWallNear(nr * n + nc);
+      } else {
+        if (rnd() < 0.5) b.h[ri((n - 1) * n)] = 1; else b.v[ri(n * (n - 1))] = 1;
+      }
+    }
+
+    if (allyConflicts(b, sol).size) {
+      if (!sol.L) continue;
+      const okDirs = [0, 1, 2, 3].filter(d => { sol.L.dir = d; return !allyConflicts(b, sol).size; });
+      if (!okDirs.length) continue;
+      sol.L.dir = okDirs[ri(okDirs.length)];
+    }
+
+    // which units hit each cell
+    const hitters = Array.from({ length: n * n }, () => []);
+    for (const t of TYPES) {
+      if (!sol[t]) continue;
+      const r = Math.floor(sol[t].cell / n), c = sol[t].cell % n;
+      for (const tc of targets(b, t, r, c, sol[t].dir)) if (!usedCells.has(tc)) hitters[tc].push({ t, r, c });
+    }
+    const effCount = (cell, shield) => {
+      const er = Math.floor(cell / n), ec = cell % n;
+      return hitters[cell].filter(h => !shieldBlocks(shield, h.r - er, h.c - ec)).length;
+    };
+    const enemyAt = new Set();
+    const makeEnemy = (cell, allowShield) => {
+      const shield = -1;
+      const c2 = effCount(cell, shield);
+      const need = c2 >= 2 && rnd() < (c2 >= 3 ? 0.04 : 0.55) ? c2 : 0;
+      return { r: Math.floor(cell / n), c: cell % n, need, shield };
+    };
+
+    if (tier) {
+      if (hitters[X].length !== tier) continue;
+      enemyAt.add(X);
+      b.enemies.push({ r: Math.floor(X / n), c: X % n, need: boss ? 0 : tier, shield: -1, keep: true, boss });
+    }
+
+    // every unit must hit at least one enemy
+    let okInit = true;
+    for (const t of TYPES) {
+      if (!sol[t]) continue;
+      const covered = [...enemyAt].some(cell => hitters[cell].some(h => h.t === t));
+      if (covered) continue;
+      const cands = [];
+      for (let cell = 0; cell < n * n; cell++) if (!enemyAt.has(cell) && hitters[cell].some(h => h.t === t)) cands.push(cell);
+      if (!cands.length) { okInit = false; break; }
+      const cell = cands[ri(cands.length)];
+      enemyAt.add(cell); b.enemies.push(makeEnemy(cell, true));
+    }
+    if (!okInit) continue;
+    // ensure shields did not cut a unit off: recheck each unit hits something effectively
+    {
+      const cnt = countHits(b, sol);
+      if (!b.enemies.every((e, i) => satisfied(e, cnt[i]))) continue;
+      const eIdx = enemyIndex(b);
+      if (!Object.keys(sol).every(t => hitList(b, eIdx, t, sol[t].cell, sol[t].dir).length)) continue;
+    }
+
+    // refine until unique
+    let unique = false;
+    for (let it = 0; it < 30; it++) {
+      const res = solve(b, 2);
+      if (res.count === 1) { unique = true; break; }
+      const alt = res.solutions.find(s => Object.keys(s).length !== Object.keys(sol).length ||
+        Object.keys(s).some(t => !sol[t] || sol[t].cell !== s[t].cell)) || res.free;
+      if (!alt) break;
+
+      const altCells = new Set(Object.values(alt).map(p => p.cell));
+      const altHitters = Array.from({ length: n * n }, () => []);
+      for (const t of Object.keys(alt)) {
+        const r = Math.floor(alt[t].cell / n), c = alt[t].cell % n;
+        for (const tc of targets(b, t, r, c, alt[t].dir)) altHitters[tc].push({ r, c });
+      }
+      const altEff = (cell, shield) => {
+        const er = Math.floor(cell / n), ec = cell % n;
+        return altHitters[cell].filter(h => !shieldBlocks(shield, h.r - er, h.c - ec)).length;
+      };
+      const fixes = [];
+      b.enemies.forEach((e, i) => {
+        const cell = e.r * n + e.c;
+        const ci = effCount(cell, e.shield), ca = altEff(cell, e.shield);
+        if (e.need === 0 && !e.boss && ci >= 2 && ca !== ci && !(ci >= 3 && !e.keep && rnd() < 0.95)) fixes.push({ w: 3, f: () => { e.need = ci; } });
+      });
+      if (b.enemies.length < L.maxE) {
+        for (let cell = 0; cell < n * n; cell++) {
+          if (enemyAt.has(cell) || usedCells.has(cell) || !hitters[cell].length) continue;
+          const ci = hitters[cell].length, ca = altEff(cell, -1);
+          let need = -1;
+          if (altCells.has(cell)) need = ci === 2 && rnd() < 0.5 ? ci : 0;
+          else if (ca === 0) need = ci === 2 && rnd() < 0.4 ? ci : 0;
+          else if (ci >= 2 && ca !== ci && (ci === 2 || rnd() < 0.05)) need = ci;
+          if (need >= 0) fixes.push({ w: 1, f: () => { enemyAt.add(cell); b.enemies.push({ r: Math.floor(cell / n), c: cell % n, need, shield: -1 }); } });
+        }
+      }
+      if (!fixes.length) break;
+      const tot = fixes.reduce((s, x) => s + x.w, 0);
+      let pickW = rnd() * tot;
+      for (const x of fixes) { pickW -= x.w; if (pickW <= 0) { x.f(); break; } }
+    }
+    if (!unique) continue;
+    if (b.enemies.length < 3) continue;
+    b.solution = sol;
+    b.seed = seed; b.level = levelKey; b.attempts = attempt + 1;
+    return b;
+  }
+  return null;
+}
+
+// ===== Difficulty =====
+// Remove every clue that isn't needed: relax exact enemies to normal, then drop enemies,
+// keeping the answer unique. Fewer clues = more reasoning for the player.
+function minimize(b, rnd, frac = 1) {
+  const order = b.enemies.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  for (const i of order) {
+    const e = b.enemies[i];
+    if (e.need > 0 && !e.keep && rnd() < frac) {
+      const keep = e.need; e.need = 0;
+      if (solve(b, 2).count !== 1 || !isWin(b, b.solution)) e.need = keep;
+    }
+  }
+  const order2 = b.enemies.slice();
+  for (let i = order2.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order2[i], order2[j]] = [order2[j], order2[i]]; }
+  for (const e of order2) {
+    if (b.enemies.length <= 3) break;
+    if (e.keep || rnd() >= frac) continue;
+    const idx = b.enemies.indexOf(e);
+    b.enemies.splice(idx, 1);
+    if (solve(b, 2).count !== 1) b.enemies.splice(idx, 0, e);
+  }
+  return b;
+}
+
+const HARD = { easy: 24, normal: 22, hard: 28 };  // candidates tried per puzzle
+
+function difficulty(b) { return solve(b, 2).nodes; }
+
+// Difficulty presets: how many candidates, whether spare clues are stripped, which candidate is kept
+const DIFFS = {
+  easy:   { cands: () => 4, strip: false, pick: 'min' },
+  normal: { cands: () => 2, strip: true,  pick: 'max' },
+  hard:   { cands: lv => HARD[lv], strip: true, pick: 'max' }
+};
+
+function generateHard(seed, levelKey, diffKey = 'hard') {
+  const D = DIFFS[diffKey] || DIFFS.hard;
+  const rnd = mulberry32((seed ^ 0x5bd1e995) >>> 0);
+  const roll = rnd();
+  const tier = roll < 0.02 ? 4 : roll < 0.08 ? 3 : 0;   // dragon ~2%, featured demon ~6% of boards
+  let best = null;
+  const n = D.cands(levelKey);
+  for (let k = 0; k < n; k++) {
+    const b = generate((seed * 97 + k * 7919) % 2147483647, levelKey, tier);
+    if (!b) continue;
+    if (D.strip) minimize(b, rnd);
+    b.score = difficulty(b);
+    if (!best || (D.pick === 'max' ? b.score > best.score : b.score < best.score)) best = b;
+  }
+  if (best) { best.seed = seed; best.level = levelKey; best.diff = diffKey; }
+  return best;
+}
+
+// ===== Tower mode =====
+// floor 1 keeps every generated enemy; each floor strips more spare clues, floor 10 strips all.
+// d (difficulty from debuffs) = more candidates tried, hardest kept.
+function generateTower(seed, levelKey, floor, d, isBoss) {
+  const rnd = mulberry32((seed ^ 0x2f6b1a37) >>> 0);
+  const frac = Math.min(1, Math.max(0, (floor - 1) / 9));
+  let tier = 0;
+  if (isBoss) {
+    const r = rnd();
+    tier = r < 0.35 ? 1 : r < 0.75 ? 2 : r < 0.95 ? 3 : 4;   // units hitting the boss in the answer
+  } else {
+    const roll = rnd();
+    tier = roll < 0.02 ? 4 : roll < 0.08 ? 3 : 0;
+  }
+  const cands = Math.min(1 + 2 * d, 31);
+  const sd = k => (seed * 131 + k * 7919 + floor * 104729) % 2147483647;
+  let best = null, first = null;
+  // a boss hit by 3-4 units is hard to build; step down until a board exists
+  for (; tier >= 1 || (!isBoss && tier >= 0); tier--) {
+    first = generate(sd(0), levelKey, tier, !!isBoss);
+    if (first || (!isBoss && tier === 0)) break;
+  }
+  for (let k = 0; k < cands; k++) {
+    const b = k === 0 ? first : generate(sd(k), levelKey, tier, !!isBoss);
+    if (!b) continue;
+    if (frac > 0) minimize(b, rnd, frac);
+    b.score = difficulty(b);
+    if (!best || b.score > best.score) best = b;
+  }
+  if (best) { best.seed = seed; best.level = levelKey; }
+  return best;
+}
+
+if (typeof module !== 'undefined') module.exports = { generateTower, generateHard, minimize, difficulty, allyConflicts, TYPES, DIRS, LEVELS, targets, hitList, enemyIndex, countHits, isWin, satisfied, solve, generate, wallBetween };
+
+</script>
+<script>
+(function () {
+  const SPRITES = {"K": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACq0lEQVRYCa1VPWuUQRDe1QhC/oDEykJIcWBtITZWd9hZGSRNQEHsDP6GgFYiJIWFBK1s7xptJEUa7VIIgkJACfoHElDWffbeZ2923/16jyzc7ezMM/PMzsze6e9nf1XLOvz41cHGO3tq9uyhunlnvecWY3qAhGIloRuqMsJBC7lJbEkABLnAjpw3t7gSNplQLQEjgscBYnLajW1RLmFi/H7BS40C+m9XjrwxygJWq8AC2Ukbk5GT3k6PFGUocF5m6corYAvikhq8grg90/03zEFPHmxSLu5DK2DsM9SP1y7boJtKEAYkr36dqtlcUx3KwTNg47r+B4ziAPIOY3IJCrga2gJzY2ukrl5/ImMEMqqD8oNctCFuofdpbgFvM7bkP7+99AEgMKEMOSDZVjQngChYeIbjnbksvwvkEtaTV67dy+fw4/38f+L+7khNV7e9M/8LglfQvQBRdo8vCaUhNEgO5HYVB69EABvbl8KVEtDvHh0pfOzCEBWT4ODFJGIYk/668AsWOMhbgCz1QwRyicNZtsTaeq8hPwDwTi998fktc6gOgiSszqEnTw+QBIni3wJcijaHb6qAvBVvRELm+M8SR0vDz+KDSlpMkECpAgBKZzo6XYIw4lfGktOHtvistLlLW3J3ZBur2/xzceeTTzN15fbYOUg5ESF3CQ8tvQKAEKCXNQwg5pIydXaPyYVpIdYSWCDnkpZkr1988Hbo5YcGOT/Uyb05AQaXzpCnny9h81WSrYGeQysxcOBqTuDL8R/6OLKOmDq3kxx7hPcJBg72UHoFMZa3jfUMjl2+Gsi0xT7+3FwB75EQcFt82O/u/SeQfdW5JHDye42R+ePDc3Uf1IJSNDFsJVjP1lwBcUvZ517AoYplKlAdrCFJLJNALf6gBJtbUGNd1v4f99f+7Zdcgf4AAAAASUVORK5CYII=", "R": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNElEQVRYCcVVTyhEQRifYXHY1JaDw9aWklpbSlqtg4uLjaMDB4lyo1yUkoOT014UTkopxcFJysnFjdzUloOD4uCktAek531jZ/revJl5873UTjHffP9+v+/Pg/eOTbFWnrZWggN2ywlkUnYgMMRxgy5RlaYDJnAAsumdJKgEBEjj8Z7Bj+GQSVAJRID/gwSZgKFqXUXahVQE3vd3dNDU71RfQW5l0wlYHjxw2rGRTCA7MMJe1mZEjvzuOc4FMqeAQ0Cm63kUbq/zWbiF+QY6MCwjEAMbSuS1C9QdCPTNR+CMWj2QpRAIAKBZqSpUvg3guBvKXxcoBESsAShV5ZIImQAEShJwS1kmpN68kN/2jREtHaouuvzl4uH2S50xLlPsvDIadGX9qypU39dzrNj4UOZ6tlvJHROnSvYV+GRfxcdXVOQJICqefxqWXXB2wGcHZCIfosInBMe+zngfAmxh7xAnTJKdgHowP7l80HX6WyQ8Xl2GVgauMfRfTMtYXim9Bj/rN6y9Ng466xiS/hfEqoElhIOJIGBhC39BnCAsFbbbNQIMHkvWJAJ6Y3Vh9TLeaJeEbB2IBIftl/6RG0g0OxEjKB1hDK5j64C1MpRMr0y9y0dnyM0t2gioKEv1CswwfxUbCsoPK7FsG4Hyecv1KNkk4L+KoZ2H1Yvx3S3NmtxjukQCzQi5E7EE4ecW1f19dqxSiqptL+cIalsbEGcFtyWl6H06kDhHCqDu60NAj0l6kwj/AtGHgLifjyBiAAAAAElFTkSuQmCC", "A": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADHElEQVRYCbVXzWtTQRDfF6MgxYOXKOLBgFSk/0CR9KCCxQoeIn6cRCV4VAulePailEJRPEnRqheL2EMgfoF6aBH/AbEGIR5EtCCepAepcX+TN5vZfbvvvSQ6sG92Z2bnNzszu2mj8fKo+td09vZ8bpeF3Jb/ybA4oN+2sz9y1pnLQTLgggPMJ0sNonh+z8dUgzzKe5/3GTP42zCr7MkgGVBn3vykwYeIeXvT7BgjZ2ak3x4gx48ObmcgyaPmhdOq3lon2WR5K2yDvdFvBhIOOQsAB009OUJcf2AbzETh3ftdSo7qi0ne2C8HGA8111pncOaW3+hKacQSzHzpnADCveU/lg6L2o1vJBu+uwhuOeXTQxHr1eyJl1gqXYpE1iAP9oAPHBtiakswFvo4SqGD8ILDPhiAz1kso1PfevXLmFw6PGTmmKw2tqnVHTV1/HvnSRb9YNlhESxBIAMEzmVIeNMCgEvSQSROj55j6iUDpt7zV3eaXmBH4C44ZHWdCUml10/lMlyCT62Ctwl5N4KQVBnrlkTK5dwFhy7vO2BOPzN8U/GQzleW7T6QOswXHtilYX1qCdws4JR1VVPNyinaX9LftesN9uXjUQiYjTMzgCCY4AyDu/rtxWcKeh5sxzwLHHZd77yr+4oh7TQYADeDbweCOHDnqFoanyMZ5Lh2fPVid8YH+xKcTNwStKd3Lyr9GiauTuyQ2HTzMvUESqDnJENfOEQ+tD+yFTrLtxuAb5PZUNVeljafdB1SUwoAFXe7PoyU+n8R3QB4B4NyClmuqr8fm/mKOpYAl4+MNmQ/Zo878fWAtIEDHlJO88q1c+bHhpVrhyYUhqZMcBiFMgCdS+TQLQH6AOS+eKMjX0nuZIRk8tNLAKi/2bt/y3Oa/9Bl0ITgTG/ENwHriAOBkS+YxI8RDF36MGS9YgZI/gPSeHifgnCuobcMMpDMABxwxGYCwIKD0H+IWlmATpM3gI6q8w02IYA94HIvzwlkY2oZ60xA3sQ80QM5QXk/AzJneW5e7BHQSn9ulBTDRAZSbKHq+6Qhv70GEPIj5T0F+Rcih/F2r6fkfgAAAABJRU5ErkJggg==", "B": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC+ElEQVRYCdVWQWtUMRBOSot/QPakInsQD7VQ6MFjQSqCLrRYigdRoYgoqAcXQZCKIghSD0oRRAQVD1KsFoogFKHHggehehAPy6KeFvwBUuGZbzYznZfNy9unIDSwzWTmm2++TJLt2rGFDyY1Fs+OmpnHH8345rrAvnxuiF1mnGyNJiGDyWh5MEtAbCImoX8RUFRcCpftHioGREo1o6h4GQvycrmlHcD5+yGJ+4dX2JebcTcQWxs62PW3cmHJd17Y1KlSAZ4iW5z/mWOLLWaaJEzIYxjvk2OyqVfQufOWOUR9695u9slcv/JdbBi1a0cxUZHm0mHYGMLRXXbjyTvgiYAXxYMnZn2+MbDxiYkSUNzY4ovHt7xrreu0GK/fRlL2++UTCWrbO4VY7VzwMSN5BPgS8oPPldq4580zcn+bOs1x4wQaL9byxY2IYB7JCwVQAR+1XoD2SWKJIZ24dOGHWZ54b149aiKlR4B+BRkKjo1MEXf94lzmdgIR1PqSgjpsUbRoTJ+bz4Vyl5CL5xBukSIMsW6NXYZdy1ThXEwfQba+c8PUbiwTp+uA+Yvdix4vWrqHY+AxuXpIjmgARfnDgM7NSTJBUmX3jMeF9IN2u/HuKa+N/86QLugjIFVcHKLcIKAWoW0AuCjsBw93GRQbOXIGy76GPTbb1sBMq9VEITGKhWJCDBMz5919983Vr5dZIG1YvwLGR2eIYSLYXJx9SNKCNYnO1X7YhR0oIgsJCtZy+XQcvw9e1Om/q1zCsAPWFZYLopKjhCpexZTiSAoFwMcAFmJXOnvhN41am+bUH4UNRdM6/JUUE8D8LEQKMzkDeN5cukXm0PE5wfoYi7BhYc5NCWCMzEUdeG2eE6YgLhsRImX0K4CPQ6V2TXSlcb5tqDu1UxwHPlmYgfqLiH3/dd7+Avjcea7avm3TAVwo++vTRNUNluL7egW+ML0EFrHjwCq/8ViRohfQ4+9LgK/Qk+z85HOi5Jl6YTFRUV8VAVEC74yJS+El9gfVivY62LXLDQAAAABJRU5ErkJggg==", "L": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADCklEQVRYCa2Wy2sUQRDGq2U9+cAoPvCFtxAUESV4EBUvAS8iohA9+IDgRQRRVPaSQy5LEEXwJgs+LubgQfwHRL3oQfEQCQseRE0wSoz4OLfzlVM9NT09vTObNMx2dXX1V7/urtldQ3OW/HZpYIfvoqllKwq+MseavfvpyGybp4cf/ygLY38jOhueLBITmXBod++S7iGkdx9KDgn43dzc65dVZDmmEkCq5hJUVq8QWAegglx2ClWCEbPYAFXzurhYEcqR5wrs3LaOW3zvY7+zezVCJ2BvT01CTxLbgb+/eayTw+GP4avbQgCSGFpiM8Tws3nWRy+2ByHxlTn8K8CxQwSnYNIvJB7DN3Goj4Wl50H2YYZOHOPRm0/fiWazq8pCipYPgAiBoC1nz/CKz/cfCERBYXqwSUOD7HY1s2fr2gSgEBp06CsQAQTam+M3uIedgOChp+tH4HOt9eGws3s1NEBO48r1qxjn7hQ7AwSexUiOBBpAJzOnLlwj3OXDR+8Q5xog8Jw+ucv5lKE1lLvc1ACIgoCZOL5aVtjt+zYVIGTSh0iALaC5CCWoS99QyRAqBWiTn1Mjdy4QfsIu2pWm9QlIEfo9CwEi1ursWutogNj9mf63bfrzpKXX0sXLK3ns+WUDudiygQZATAyCNZAMD5K3DjQFwl9XGcIHEAguxhQItu3sHiE8ofZ88ygS9gQR+iYM5XC+5UebbN+59YuaL1qEnmgpff220W5YN2OS4tW7D4E5LRihE+AAeQOSgRbkOfn4n1xGBAgM/JOAr1QjCKCSY3Gd5hK9es8w5P2gFbQaC0hWEIPjrhml83aMTyGBAJBAhU6GGvL/PaTWC9zBL2NE2VcGkgqA9DmQaBECrgrEzsk29a2akT3YzjQZjOd/upoIJseCGAAvkhNKRPEa6h1JQu7TZADJ7TANknXQzM3HAEySVMihY/iPRqpY1glIYD4I0cDOFtD0bjRsmWQBIvgaBlbrRLDlCYTmTi00r7WiNRBaHPPlhGOByRxiuR5iNQCNOqKIr9NY+x/1Dt844ROh1QAAAABJRU5ErkJggg=="};
+  const TILES = {"e0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8klEQVRYCe1XLU/EQBDtknPwCzA4fgQWiyCYUxgU4iDBEBAgQEAuwcAJFAbMoRBnEFh+BIIEwy8AQUJS9s11lrft9K4bIJhuct3Z+XpvZre91p3t9rNp4+3uJLhcLK0EmYXt5VleNpZnGnv+kWNLoO1A24G2A20H/r0DnV94xOdGDud1rMfaHMkEGv7r5ecP7wLo/WvB4ZC0Be6gW66Cq8wO1y/lR04TweHnUt8HDBLIExGBAmPxauieNiqkx8bimrwFUfT3wvnqhcTzx2d2c9tTixKr7UQyAd1bRSjORH50vSkqBffVZ9OqR0DSGVDQabMBrp2ohCZ1wHgflMQA5IHK97rz2enwldWmnETAzOCVa/c7AsagBjjIVs7CT7YgtNUAU64AZNAQow5JBLYeRxkOnT6MdNZkTATbQlvDJNRdZotAhWUUMV6IDwFELtDjHDS5C6wzALYA4JkBBBzd6PmPlEHpAMKRgDkP5wiy1QExFl9DSgI6JMvz43Dipa29hfhLicAlT3ERX1ao3OHPLlUWcw7b3Oo+llI12R3fkiAxeBmRORK1C1BWiFgdiMBKBAWYnoYhYdEJrIMuolGjtwiU4sJSE+ushrCm7YAu6L0cFaWBmC0CGlyeOY7lKDl1h31qZesuqHWuMXClZZdJNvH9AspVhN73YY3hAAAAAElFTkSuQmCC", "e2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACKklEQVRYCcVVO07EMBCNUSQaGgouQIG0BRehggNQcAUKJIotEB0S1HQUHAAJCS5CQaq9ACdAQgp+Xj8zmfUnzkbCUtbzf8+Tide8Pb42pbW4OCmFTPbvTM6cKfHfCbSVB+lVvFF6tZrrgAMT71+DAyxmqyKRItB3q67B41cOKOdjfnJPEUgmzO0oEjjcbRs8XFqnfeqeIrAxXJKEAtuIVf6smiIQ3uvq+6fBgwUS1DOEsoDa+ddb7RnqxgIHUkPXdlqqA9GqPDX2+6s7xGzVfhQoduBl+YC45uz2UoPN0pEiAYfuf/ws9JwJayYJSS5mk2UGcituuoFj0az/AX0HUBQgYWdnkGS7QztUt6SfttiO4dL2/vPpnTbjb0MHYIFgh6yXJNdYcMbIzugcp7cxph7IBXTL9XUswB0Y86x9AO5RaIuCSmO0A7KIBWIxI0jIGpBDDBSSs+LGq4FfrthnaJ6PDxDDZLaTeQBzjweCjMV9rY38NTdH+7FQB3r+8WXEaRhHYm74fIeig2gTQiyT9R7rAGJ4Sh3PbmDvPTkt65ysXnUPqEqy5SSmQspqLQEJKqtruyQEWftDbpYAhnHv9DoEe2FQUHyy0g5A6tiTKzUDqQQWdX4BnoqHPXl6OGsJIGfsygKzSPYVMEjssrXywgkhI7sS4qd0gCRCES+MOrFOqulAdJjkie29MJgRDRbTawiUTkiCVSRqCMQOIG0lgjI2yFNmICTPIfwCgD2adejAGMcAAAAASUVORK5CYII=", "e3": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC4klEQVRYCaVWr4tVQRSeK08WLCKCQdigaNqwRcHwym5YMBjEIiaTWUEQDYYVFEHY4h8gi8GiRmHLFoNgEINJwSDYxCaI4Xq/8+abd+a7M/fe1YH75szM+X7MmfvjNZubO0HbkVOXdSqNL81fpZjB0d0HFj4//YFT1f7X19fZ2iwb1QetW2pc/N/hbGi3HbsXDuZ+PlmT2EHDQxUwgm9795Li8bPnB8m0vHFzg0YOJfY8aEHmxfPl8uhGu+0XGsHTiM8JM3XN1R+f3zO0vts9epAMVgG4mGs4mljdeljElyrQqjiQMlfcjSkuf7IcGumWs/mSgSWFRNGEEfDRU8IIyURIAxN60w/dhMSFw3duhT+Pd8LdM29C2O2uRfMiiHk0xQoSFI885WsFqmATJ0vsUQVW4tGXi5htS3keJkcZ1IDPTfHtl1sp9sG7TycDrthSRcZMEIB+kgEP0PjC2vdwdf/n4njc4lQTowZIBBFcvlH8xcYxP51iYtNEDPzNPNMz0WSOayK1eeLG+tEKPLmyZzvXCsj5V3VqVSBg1MB8+3q4eWLN8rlb3ng4Am3xadDp6njUAJEQ91UoiTNXTQxVYdDAxu+P5AwgXV+9lqqRFiSgmJqQtDSsGoA4d7m/sh4w9oZ4DImpEEwxUTKAV2pDcfYFfstDrq6xCjpfGpcM9F4qAKIKA61nArlTjKiBjAiPoG9qYugYpoiDWw3Yl8+LdnFmypmwdz/fB2LGMP96D4S4cyWhEfbwyQ9QMgPDEBZxYHgBh2Y8M3zrpRmZlt89ARQV2GJolVhZxPEYvOGE4SegOfc0/+/XZUAAIAo1+DPSGeCYJErcxifG5mMFiPG52dzYPyIz0omTwMbRoBkpPKYQYD5yfMwxTfRuQgUDEN7ef4auJ45J17wQBfycS12a6j0FMatopFurERbJ/WQtVgMqYEbwRSy1QvmZpjyc7/VqgAmTCQiI/YFxNQPkPTAhgVP7v8o+/Vu7QcitAAAAAElFTkSuQmCC", "e4": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACuklEQVRYCa1VPYsVMRTNLE8QltdsqaIIi40ggo0saydY2FiKLiLa2Nj4B8TC1kYEG2Ura1vBzg9sBBsbm0VRy20WQbAY58ScuyeZZJJRH8zLzb3nnPuRzHvd+sUN96+fa5dPjSQ+fdkb+XKOlZwz8fXJvrSdwiHGJ+Ivot1/2kj3LKorSbdMAFwKlXTMPyc5SHMmgCLQCVfwXTj/fvls6fduc3T2Ef4PaP+7dQJk1CbRn3l9yD18sQa8jh08fajn5hZgxJJx/cdPhPpMEUqxRloK0E4oQgGu9GOFTzmw+SDOj+fOuQMkco2Sh87d9upBxv1R3L6wy32Ep7O1AHSQFcCtP3F0GSUOWJ1ClosiWgsAtlRESbzkh5Z9Wu6AgQdDu3JnN477GKawd2X/9cNx4JHxqwZtrzVnAiQWV70H7ze/F3FDwBpZsIt3b3emCBoDuSdPA3oB1T9l2wRygiCe/vbL8x9//jqlMzeG++Gn0HwHbh07Uk3Cs8cafoiqHJtAFTkASlMCF/8F26vOPVp546WIxdHS9oHka1YBCXe0RXJNNpGcl7BvPQJ9p9X2ReAPKE0eqmOitFhoeJ2WAgDsPhw+ABFPenrzHGz74JXTzkOgy/iMQ0ztCHpNDBKS33jyKhVK99o5bF94CsJ+qoCIxK5zyfU3ZOjakssdMF8owrS7rftXc4XBZ6ASoOBPkxksTE91u9IEFOSeP3jpRS7dOW9iEwa4VgQnF/CRLny5AkagxsQhR3XxxQ2F+Tx8C7DhU1OAgHUIsN6BCpnJDcYCzKEGRy8+TewLkYtGmGGS8TPO1eN4BB1Gsnbyrg/ufrznYMvoTRQACPNtSN71CMdMU+tCq5SEk8mDoD9DEY+Sq65gRiYngEAkMEIODhFFcuB1zVGqPi2gChYAjky2f29OXsIGWU6NawMlhvwGjPHD9Nvr1z8AAAAASUVORK5CYII=", "floor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA4ElEQVRYCWPklzD+zwAFQqyvYEwGFUkOOJtYxp3nP8BKkfXCxJDNePdbjAFmFyPIAWZynxi0FA2R1TBcu38ehU8LzqlHfAws2CwHWQZyELIj0B1IqYNgZrPgM4jaliLbBTH7PAMTsiC92SBHDKgDQB4eUAeA0sGAOmDAQwDsAFqmdJAFhMBoFAxoCAyOcgBWJhNKLLSSB0fBQDpiQNMAKFRHHQAOgYEsDZkG0vIBrQ1hOW80EY6GwICFACz3DZgDQMXwaHU8KCojFlAPlYHhPErvGFZKweIJRJMKiDEDpAYATe06hjI36foAAAAASUVORK5CYII=", "joint": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQUlEQVQ4EWN0cur/b+TLwkAuYCJXI0wf5QZQ4nyQKyh3Acwv5NKjLhgUsXBu8x9yYxCsb+CjkQVfXsDmPWT1IHkAckMLt3iT8qIAAAAASUVORK5CYII=", "wh": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAYElEQVRIDWN0cur/b+TLwkAuOLf5DwMl+pnItZha+ih2ACW+B3mCiVIDKA0JikNg1AGjITAaAgMeAqCimBLARKkBlFgO0jtaELHgqwuwRQ+yepg8jAYFKTZ5kDgyQFYDAD8UF7dQ8vCAAAAAAElFTkSuQmCC", "wv": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAYAAAAbifjMAAAAdUlEQVRIDWN0cur/b+TLwkAuYCJXI0wf5QZQ4nyQKyh3Acwv5NKjLhgUsXBu8x9yYxCsb+CjkQVfXsDmPWT1IHmCBQGyBvTAAskNfBjQ1gX4/A8LD9q6AGYLPnq4uwBbUkYPj+EeBuj+xcaHZ2dcAYZLHGYYACebFNtAIpRuAAAAAElFTkSuQmCC"};
+  const ENEMY_SPR = { 0: TILES.e0, 2: TILES.e2, 3: TILES.e3, 4: TILES.e4 };
+  const ENEMY_NAME = { 0: 'ゴブリン', 2: 'スケルトン', 3: 'デーモン', 4: 'ドラゴン' };
+  const LETTER = { K: 'K', R: 'R', A: 'A', B: 'M', L: 'L' };
+  const NAMES = { K: 'ナイト', R: 'ローグ', A: 'アーチャー', B: 'メイジ', L: 'ランサー' };
+  const NOTE = { K: '上下左右1マス', R: '斜め1マス', A: '2マス先の十字・壁無視', B: 'L字の8マス・壁無視', L: '前方2マス・向き自動' };
+  const DIRNAME = ['上', '右', '下', '左'];
+  const boardEl = document.getElementById('board');
+  const trayEl = document.getElementById('tray');
+  const msgEl = document.getElementById('msg');
+
+  let level = 'normal', diff = 'normal', seed = 0, puz = null;
+  let placed = {};          // type -> cell
+  let lancerDir = 0;
+  let selected = null;      // type
+  let revealed = false, answerArmed = false, lastMsg = null;
+  let mode = 'free';
+  const ctx = { free: null, tower: null };   // board state kept per mode
+  let tower = null;                           // tower run state (saved)
+  let looks = null;                           // per-enemy sprite key for the current board
+
+  function save() {
+    if (!puz) return;
+    if (mode === 'tower') { saveTower(); return; }
+    try { localStorage.setItem('shikihoui2', JSON.stringify({ level, diff, seed, placed, revealed })); } catch (e) {}
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem('shikihoui2') || 'null'); } catch (e) { return null; }
+  }
+
+  function placements() {
+    const o = {};
+    for (const t of Object.keys(placed)) o[t] = { cell: placed[t], dir: t === 'L' ? lancerDir : 0 };
+    return o;
+  }
+
+  // Lancer auto-orientation: win first, then most enemies satisfied, then fewest over-hits, then keep current
+  function orientLancer() {
+    if (placed.L === undefined) return;
+    let best = null;
+    for (let k = 0; k < 4; k++) {
+      const d = (lancerDir + k) % 4;
+      const pl = placements(); pl.L.dir = d;
+      const cnt = countHits(puz, pl);
+      let sat = 0, over = 0;
+      puz.enemies.forEach((e, i) => { if (satisfied(e, cnt[i])) sat++; if (e.need && cnt[i] > e.need) over++; });
+      const score = [isWin(puz, pl) ? 1 : 0, -allyConflicts(puz, pl).size, sat, -over];
+      let better = !best;
+      if (best) for (let i = 0; i < score.length; i++) { if (score[i] !== best.s[i]) { better = score[i] > best.s[i]; break; } }
+      if (better) best = { d, s: score };
+    }
+    lancerDir = best.d;
+  }
+
+  let busy = false;
+  // Generation takes a moment (several candidates are tried); show a notice and lock input meanwhile
+  function withBusy(fn) {
+    if (busy) return;
+    busy = true;
+    msgEl.textContent = '盤面を生成中…';
+    msgEl.className = 'msg px';
+    document.querySelectorAll('.btn, .seg button').forEach(x => { x.disabled = true; });
+    setTimeout(() => {
+      try { fn(); } finally {
+        busy = false;
+        document.querySelectorAll('.btn, .seg button').forEach(x => { x.disabled = false; });
+        render();
+      }
+    }, 30);
+  }
+
+  function newPuzzle(s, lv, df) {
+    level = lv; seed = s; if (df) diff = df;
+    puz = generateHard(seed, level, diff);
+    if (!puz) { seed = (seed + 1) % 1000000; return newPuzzle(seed, level); }
+    placed = {}; selected = null; revealed = false; answerArmed = false; lancerDir = 0;
+    lastMsg = null; looks = null;
+  }
+
+  function setMsg(text, cls) { lastMsg = { text, cls: cls || '' }; }
+
+  function render() {
+    const n = puz.n, eIdx = enemyIndex(puz);
+    orientLancer();
+    const pl = placements();
+    const cnt = countHits(puz, pl);
+    const clash = allyConflicts(puz, pl);
+    const occ = {}; for (const t of Object.keys(placed)) occ[placed[t]] = t;
+
+    // range of selected unit on board
+    const range = new Set();
+    if (selected && placed[selected] !== undefined) {
+      const c = placed[selected];
+      for (const x of targets(puz, selected, Math.floor(c / n), c % n, selected === 'L' ? lancerDir : 0)) range.add(x);
+    }
+
+    boardEl.innerHTML = '';
+    const pct = v => (v / n * 100) + '%';
+    const grid = document.createElement('div'), tk = document.createElement('div'), wl = document.createElement('div');
+    grid.className = 'grid'; tk.className = 'tk'; wl.className = 'wl';
+    for (const g of [grid, tk]) {
+      g.style.gridTemplateColumns = g.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+    }
+    let down = 0;
+    for (let cell = 0; cell < n * n; cell++) {
+      const r = Math.floor(cell / n), c = cell % n;
+      const b = document.createElement('button');
+      b.className = 'cell';
+      b.style.backgroundImage = `url(${TILES.floor})`;
+      b.id = 'cell-' + cell;
+      b.dataset.cell = cell;
+      const slot = document.createElement('div');
+      let label = `${r + 1}行${c + 1}列`;
+      const ei = eIdx[cell];
+      if (ei >= 0) {
+        const e = puz.enemies[ei], k = cnt[ei], ok = satisfied(e, k);
+        if (ok) down++;
+        const en = document.createElement('div');
+        const look = looks ? looks[ei] : e.need;
+        if (e.boss) {
+          en.className = 'enemy boss';
+          en.innerHTML = `<img class="spr" src="${ENEMY_SPR[4]}" alt=""><span class="btag">BOSS</span>`;
+          const hp = document.createElement('div'); hp.className = 'bhp';
+          const rem = Math.max(0, tower.bossHp - tower.bossDmg);
+          for (let i = 0; i < rem; i++) {
+            const p = document.createElement('i');
+            if (i >= rem - k) p.className = 'dmg';
+            hp.appendChild(p);
+          }
+          en.appendChild(hp);
+          label += `、ボス（残りHP${rem}、攻撃${k}）`;
+        } else {
+          en.className = 'enemy' + (ok ? ' down' : '') + (e.need && k > e.need ? ' over' : '');
+          en.innerHTML = `<img class="spr" src="${ENEMY_SPR[look]}" alt="">`;
+          const pips = document.createElement('div'); pips.className = 'pips';
+          const slots = e.need ? Math.max(e.need, k) : Math.max(1, k);
+          for (let i = 0; i < slots; i++) {
+            const p = document.createElement('i');
+            if (i < k) p.className = e.need && i >= e.need ? 'over' : 'on';
+            pips.appendChild(p);
+          }
+          en.appendChild(pips);
+          label += `、${looks ? '敵' : ENEMY_NAME[e.need]}（${e.need ? 'ちょうど' + e.need + '体' : '1体以上'}、攻撃${k}）`;
+        }
+        slot.appendChild(en);
+      } else if (occ[cell]) {
+        const t = occ[cell];
+        const u = document.createElement('div');
+        u.className = 'unit' + (clash.has(t) ? ' clash' : '') + (selected === t ? ' sel' : '') + (revealed ? ' reveal' : '');
+        u.innerHTML = `<img class="spr" src="${SPRITES[t]}" alt="">`;
+        if (t === 'L') {
+          const a = document.createElement('div'); a.className = 'rot';
+          a.style.transform = `rotate(${lancerDir * 90}deg)`;
+          u.appendChild(a);
+        }
+        slot.appendChild(u);
+        label += `、${NAMES[t]}${clash.has(t) ? '（味方と範囲が重なっている）' : ''}`;
+      }
+      if (range.has(cell)) b.classList.add('range');
+      b.setAttribute('aria-label', label);
+      grid.appendChild(b); tk.appendChild(slot);
+    }
+
+    // walls: bars on cell edges, slightly overlong so turns join
+    const T = 0.12, X = T / 2;
+    const bars = [];
+    const bar = (x, y, w, h) => bars.push([x, y, w, h]);
+    const drawBar = (cls, [x, y, w, h]) => {
+      const d = document.createElement('div'); d.className = cls;
+      d.style.left = pct(x); d.style.top = pct(y); d.style.width = pct(w); d.style.height = pct(h);
+      wl.appendChild(d);
+    };
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n; c++) if (puz.h[r * n + c]) bar(c - X, r + 1 - X, 1 + T, T);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n - 1; c++) if (puz.v[r * (n - 1) + c]) bar(c + 1 - X, r - X, T, 1 + T);
+    for (const b of bars) drawBar('o', b);
+    for (const b of bars) drawBar('f', b);
+    boardEl.append(grid, wl, tk);
+
+    // tray
+    trayEl.innerHTML = '';
+    const lockedType = lockedUnit();
+    for (const t of TYPES) {
+      const card = document.createElement('button');
+      const on = placed[t] !== undefined;
+      const lk = t === lockedType;
+      card.className = 'card' + (on ? ' onboard' : '') + (selected === t ? ' sel' : '') + (lk ? ' locked' : '');
+      card.id = 'card-' + t;
+      card.dataset.type = t;
+      card.setAttribute('aria-pressed', selected === t ? 'true' : 'false');
+      card.innerHTML = `<span class="badge"><img class="spr" src="${SPRITES[t]}" alt=""></span><span class="nm">${NAMES[t]}</span><span class="st">${lk ? '不使用' : on ? '配置中' : '待機'}</span>`;
+      if (lk) card.setAttribute('aria-disabled', 'true');
+      trayEl.appendChild(card);
+    }
+
+    // status
+    const nPlaced = Object.keys(placed).length;
+    document.getElementById('st-seed').textContent = '#' + seed;
+    const tw = mode === 'tower';
+    document.getElementById('st-seed-wrap').hidden = tw;
+    document.getElementById('free-settings').hidden = tw;
+    document.getElementById('tower-hud').hidden = !tw;
+    document.getElementById('btn-new').hidden = tw;
+    document.getElementById('btn-quit').hidden = !tw;
+    document.querySelectorAll('.seg button[data-mode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === mode ? 'true' : 'false'));
+    const playing = !tw || tower.phase === 'play';
+    document.getElementById('btn-answer').disabled = !playing;
+    document.getElementById('btn-reset').disabled = !playing;
+    const qb = document.getElementById('btn-quit');
+    qb.textContent = quitArmed ? '本当に？' : '最初から';
+    qb.classList.toggle('danger', quitArmed);
+    document.getElementById('st-placed').textContent = nPlaced + '/4';
+    document.getElementById('st-down').textContent = down + '/' + puz.enemies.length;
+    document.querySelectorAll('.seg button[data-lv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lv === level ? 'true' : 'false'));
+    document.querySelectorAll('.seg button[data-diff]').forEach(x => x.setAttribute('aria-pressed', x.dataset.diff === diff ? 'true' : 'false'));
+    const ab = document.getElementById('btn-answer');
+    ab.textContent = answerArmed ? '本当に？' : '答えを見る';
+    ab.classList.toggle('danger', answerArmed);
+
+    // message
+    let text, cls = '';
+    const won = isWin(puz, pl);
+    if (tw) renderTowerPanel(playing);
+    if (tw && playing && won && !revealed) queueMicrotask(towerWin);
+    if (tw && !playing) { text = ''; }
+    else if (tw && won && !revealed) { text = tower.floor === 10 ? 'ボスに命中！' : '踏破！'; cls = 'win'; }
+    else if (tw && answerArmed) { text = '答えを見るとHPが1減ります'; cls = 'bad'; }
+    else if (won) {
+      const unused = TYPES.find(t => placed[t] === undefined);
+      text = revealed ? `これが答えです（${NAMES[unused]}は不使用）` : `クリア！ 使わなかったのは${NAMES[unused]}`;
+      cls = 'win';
+    } else if (lastMsg) { text = lastMsg.text; cls = lastMsg.cls; }
+    else if (clash.size) { text = '味方が攻撃範囲に入っています（赤いユニット）'; cls = 'bad'; }
+    else if (nPlaced === 4) { text = 'まだ撃破できていない敵がいます'; cls = 'bad'; }
+    else if (selected && placed[selected] === undefined) text = `${NAMES[selected]}を置くマスをタップ`;
+    else if (selected) text = `${NAMES[selected]}：別のマスで移動、もう一度タップで戻す`;
+    else text = 'ユニットを選んでマスをタップ';
+    msgEl.textContent = text;
+    msgEl.className = 'msg px' + (cls ? ' ' + cls : '');
+    msgEl.hidden = tw && !playing;
+    trayEl.hidden = tw && !playing;
+    if (tw) updateHud();
+    lastMsg = null;
+    save();
+  }
+
+  function enemyInfo(e) {
+    let s = e.need ? `ちょうど${e.need}体の攻撃で撃破` : '1体以上の攻撃で撃破';
+    return s;
+  }
+
+  boardEl.addEventListener('click', ev => {
+    if (busy || !puz) return;
+    if (mode === 'tower' && tower.phase !== 'play') return;
+    quitArmed = false;
+    const b = ev.target.closest('.cell'); if (!b) return;
+    const cell = +b.dataset.cell;
+    answerArmed = false;
+    const eIdx = enemyIndex(puz);
+    if (eIdx[cell] >= 0) { setMsg(enemyInfo(puz.enemies[eIdx[cell]])); render(); return; }
+    const here = Object.keys(placed).find(t => placed[t] === cell);
+    if (here) {
+      if (selected === here) { delete placed[here]; selected = null; }
+      else selected = here;
+      revealed = false; render(); return;
+    }
+    if (!selected) { setMsg('先に下のユニットを選んでください'); render(); return; }
+    if (placed[selected] === undefined && Object.keys(placed).length >= 4) {
+      setMsg('置けるのは4体まで。どれかを戻してください', 'bad'); render(); return;
+    }
+    placed[selected] = cell;
+    revealed = false;
+    render();
+  });
+
+  trayEl.addEventListener('click', ev => {
+    if (busy || !puz) return;
+    if (mode === 'tower' && tower.phase !== 'play') return;
+    quitArmed = false;
+    const card = ev.target.closest('.card'); if (!card) return;
+    const t = card.dataset.type;
+    if (t === lockedUnit()) { setMsg(`${NAMES[t]}はこの盤面では使いません`); render(); return; }
+    answerArmed = false;
+    selected = selected === t ? null : t;
+    render();
+  });
+
+  document.querySelectorAll('.seg button[data-diff]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.diff === diff) return;
+    withBusy(() => newPuzzle(Math.floor(Math.random() * 1000000), level, btn.dataset.diff));
+  }));
+  document.querySelectorAll('.seg button[data-lv]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.lv === level) return;
+    withBusy(() => newPuzzle(Math.floor(Math.random() * 1000000), btn.dataset.lv));
+  }));
+  document.getElementById('btn-new').addEventListener('click', () => withBusy(() => newPuzzle(Math.floor(Math.random() * 1000000), level)));
+  document.getElementById('btn-reset').addEventListener('click', () => { if (busy || !puz) return; placed = {}; selected = null; revealed = false; answerArmed = false; render(); });
+  document.getElementById('btn-answer').addEventListener('click', () => {
+    if (busy || !puz) return;
+    if (!answerArmed) { answerArmed = true; render(); return; }
+    if (mode === 'tower') { answerArmed = false; towerFail('answer'); return; }
+    answerArmed = false; placed = {}; selected = null;
+    for (const t of Object.keys(puz.solution)) placed[t] = puz.solution[t].cell;
+    lancerDir = puz.solution.L ? puz.solution.L.dir : 0;
+    revealed = true; render();
+  });
+
+  for (const k of [0, 2, 3, 4]) document.getElementById('lg-e' + k).src = ENEMY_SPR[k];
+
+  // unit rule cards with mini patterns
+  const ur = document.getElementById('unit-rules');
+  for (const t of TYPES) {
+    const size = 5, mid = 2;
+    const fake = { n: size, h: new Uint8Array(size * size), v: new Uint8Array(size * size), enemies: [] };
+    const tg = new Set(targets(fake, t, mid, mid, 0));
+    const mini = document.createElement('div'); mini.className = 'mini';
+    mini.style.gridTemplateColumns = `repeat(${size}, 7px)`;
+    for (let i = 0; i < size * size; i++) {
+      const s = document.createElement('span');
+      if (i === mid * size + mid) s.className = 'u'; else if (tg.has(i)) s.className = 'a';
+      mini.appendChild(s);
+    }
+    const d = document.createElement('div');
+    d.appendChild(mini);
+    const tx = document.createElement('div');
+    tx.innerHTML = `<b>${LETTER[t]}　${NAMES[t]}</b><small>${NOTE[t]}</small>`;
+    d.appendChild(tx);
+    ur.appendChild(d);
+  }
+
+  // ===================== Tower mode =====================
+  const BASE_TIME = 180;           // seconds per board
+  const SIZE_NAME = { easy: '5×5', normal: '6×6', hard: '7×7' };
+  const NEXT_SIZE = { easy: 'normal', normal: 'hard' };
+  const panelEl = document.getElementById('tower-panel');
+  let quitArmed = false;
+
+  // The unit hidden by gray-out (tower, before the gray-out debuff)
+  function lockedUnit() {
+    if (mode !== 'tower' || !tower || tower.grayOff || !puz) return null;
+    return TYPES.find(t => !puz.solution[t]) || null;
+  }
+
+  const DEBUFFS = {
+    hp: {
+      avail: t => t.maxHp >= 2,
+      title: () => '最大HP −1',
+      desc: t => t.hp < t.maxHp ? '減っている分から削る（今のHPはそのまま）' : '満タンなので今のHPも1減る',
+      apply: t => { t.maxHp--; t.hp = Math.min(t.hp, t.maxHp); }
+    },
+    diff: {
+      acc: 'diff',
+      title: t => `難易度 +${1 + t.skips.diff}`,
+      desc: t => `見送ると次は+${2 + t.skips.diff}`,
+      apply: t => { t.d += 1 + t.skips.diff; t.skips.diff = 0; }
+    },
+    time: {
+      acc: 'time',
+      title: t => `制限時間 −${10 + 10 * t.skips.time}秒`,
+      desc: t => `見送ると次は−${20 + 10 * t.skips.time}秒`,
+      apply: t => { t.cut += 10 + 10 * t.skips.time; t.skips.time = 0; }
+    },
+    gray: {
+      avail: t => !t.grayOff && t.floor < 3,
+      title: () => 'グレーアウト解除',
+      desc: () => '使わないユニットが分からなくなる（3Fで強制）',
+      apply: t => { t.grayOff = true; }
+    },
+    boss: {
+      acc: 'boss',
+      title: t => `ボスHP +${2 + t.skips.boss}`,
+      desc: t => `見送ると次は+${3 + t.skips.boss}`,
+      apply: t => { t.bossHp += 2 + t.skips.boss; t.skips.boss = 0; }
+    },
+    size: {
+      avail: t => !!NEXT_SIZE[t.size],
+      title: t => `盤面 ${SIZE_NAME[NEXT_SIZE[t.size]]}`,
+      desc: () => '7×7まで広がる',
+      apply: t => { t.size = NEXT_SIZE[t.size]; }
+    },
+    shuffle: {
+      avail: t => !t.shuffle,
+      title: () => '敵の見た目シャッフル',
+      desc: () => '足元の四角はそのまま',
+      apply: t => { t.shuffle = true; }
+    }
+  };
+
+  function timeLimit() { return BASE_TIME - tower.cut; }
+  function fmt(ms) {
+    const sec = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+
+  function newRun() {
+    tower = {
+      v: 1, runSeed: Math.floor(Math.random() * 1000000),
+      floor: 1, hp: 3, maxHp: 3, size: 'easy', d: 0, cut: 0,
+      grayOff: false, shuffle: false, bossHp: 5, bossDmg: 0, lastDmg: 0,
+      skips: { diff: 0, time: 0, boss: 0 }, taken: [], fails: 0,
+      phase: 'play', options: null, failReason: null,
+      boardSeed: 0, attempt: 0, timeLeft: BASE_TIME * 1000
+    };
+    startBoard();
+  }
+
+  function startBoard() {
+    tower.attempt++;
+    tower.boardSeed = (tower.runSeed * 31 + tower.floor * 1009 + tower.attempt * 7919) % 1000000;
+    buildTowerBoard();
+    tower.timeLeft = timeLimit() * 1000;
+    tower.phase = 'play';
+    tower.options = null;
+  }
+
+  function buildTowerBoard() {
+    puz = generateTower(tower.boardSeed, tower.size, tower.floor, tower.d, tower.floor === 10);
+    seed = tower.boardSeed;
+    placed = {}; selected = null; revealed = false; answerArmed = false; lancerDir = 0; lastMsg = null;
+    const r = mulberry32(tower.boardSeed + 99);
+    looks = tower.shuffle ? puz.enemies.map(() => [0, 2, 3, 4][Math.floor(r() * 4)]) : null;
+  }
+
+  function showSolution() {
+    placed = {};
+    for (const t of Object.keys(puz.solution)) placed[t] = puz.solution[t].cell;
+    lancerDir = puz.solution.L ? puz.solution.L.dir : 0;
+    selected = null;
+  }
+
+  function rollOptions() {
+    const r = mulberry32(tower.runSeed * 17 + tower.floor * 131 + tower.attempt);
+    const pool = Object.keys(DEBUFFS).filter(k => !DEBUFFS[k].avail || DEBUFFS[k].avail(tower));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, 3);
+  }
+
+  function towerWin() {
+    if (mode !== 'tower' || tower.phase !== 'play' || !isWin(puz, placements())) return;
+    selected = null;
+    if (tower.floor === 10) {
+      const bi = puz.enemies.findIndex(e => e.boss);
+      const dmg = countHits(puz, placements())[bi];
+      tower.lastDmg = dmg;
+      tower.bossDmg = Math.min(tower.bossHp, tower.bossDmg + dmg);
+      tower.phase = tower.bossDmg >= tower.bossHp ? 'victory' : 'bosshit';
+    } else {
+      tower.phase = 'choose';
+      tower.options = rollOptions();
+    }
+    render();
+  }
+
+  function towerFail(reason) {
+    if (tower.phase !== 'play') return;
+    tower.hp--; tower.fails++; tower.failReason = reason;
+    showSolution(); revealed = true;
+    tower.phase = tower.hp <= 0 ? 'over' : 'fail';
+    render();
+  }
+
+  function choose(key) {
+    if (tower.phase !== 'choose' || !tower.options.includes(key)) return;
+    const D = DEBUFFS[key];
+    tower.taken.push(D.title(tower));
+    D.apply(tower);
+    for (const k of tower.options) if (k !== key && DEBUFFS[k].acc) tower.skips[DEBUFFS[k].acc]++;
+    tower.floor++;
+    if (tower.floor >= 3 && !tower.grayOff) { tower.grayOff = true; tower.taken.push('グレーアウト解除（強制）'); }
+    withBusy(startBoard);
+  }
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function renderTowerPanel(playing) {
+    panelEl.hidden = playing;
+    if (playing) return;
+    const t = tower;
+    let h = '';
+    if (t.phase === 'choose') {
+      h += `<h2 class="good">${t.floor}F 踏破！</h2><p class="big">デメリットを1つ選んで ${t.floor + 1}F へ</p><div class="opts">`;
+      for (const k of t.options) {
+        const D = DEBUFFS[k];
+        h += `<button class="opt" id="opt-${k}" data-opt="${k}"><b>${esc(D.title(t))}</b><small>${esc(D.desc(t))}</small></button>`;
+      }
+      h += '</div>';
+      if (t.floor === 2 && !t.grayOff) h += '<p>選ばなくても、3Fからグレーアウトは解除されます。</p>';
+      if (t.floor === 9) h += '<p>次は10F、ボス戦です。</p>';
+    } else if (t.phase === 'bosshit') {
+      const rem = t.bossHp - t.bossDmg;
+      h += `<h2 class="good">ボスに ${t.lastDmg} ダメージ！</h2><p class="big">ボスの残りHP ${rem} / ${t.bossHp}</p>`;
+      h += `<button class="btn primary" id="tw-next">次の盤面へ</button>`;
+    } else if (t.phase === 'fail') {
+      h += `<h2 class="bad">${t.failReason === 'time' ? '時間切れ' : 'ギブアップ'}</h2><p class="big">HP −1（残り ${t.hp}）。盤面には答えを表示しています。</p>`;
+      if (t.floor === 10) h += `<p>ボスの残りHP ${t.bossHp - t.bossDmg} はそのまま引き継ぎます。</p>`;
+      h += `<button class="btn primary" id="tw-next">${t.floor}F に再挑戦（別の盤面）</button>`;
+    } else if (t.phase === 'over') {
+      h += `<h2 class="bad">力尽きた…</h2><p class="big">到達 ${t.floor}F${t.floor === 10 ? `（ボス残りHP ${t.bossHp - t.bossDmg}）` : ''}</p>`;
+      h += takenList();
+      h += `<button class="btn primary" id="tw-again">もう一度挑戦</button>`;
+    } else if (t.phase === 'victory') {
+      h += `<h2 class="good">10F 制覇！</h2><p class="big">ボスを倒しました。ミス ${t.fails} 回、残りHP ${t.hp} / ${t.maxHp}</p>`;
+      h += takenList();
+      h += `<button class="btn primary" id="tw-again">もう一度挑戦</button>`;
+    }
+    panelEl.innerHTML = h;
+  }
+
+  function takenList() {
+    if (!tower.taken.length) return '<p>取ったデメリット：なし</p>';
+    return '<div class="hud-meta" style="justify-content:center">' + tower.taken.map(x => `<span class="chip debuff">${esc(x)}</span>`).join('') + '</div>';
+  }
+
+  panelEl.addEventListener('click', ev => {
+    if (busy) return;
+    const o = ev.target.closest('[data-opt]');
+    if (o) { choose(o.dataset.opt); return; }
+    if (ev.target.closest('#tw-next')) { withBusy(startBoard); return; }
+    if (ev.target.closest('#tw-again')) { withBusy(newRun); return; }
+  });
+
+  function updateHud() {
+    const t = tower;
+    const fl = document.getElementById('tw-floor');
+    fl.innerHTML = t.floor === 10 ? 'BOSS<small> 10F</small>' : `${t.floor}<small>F / 10F</small>`;
+    fl.classList.toggle('boss', t.floor === 10);
+    const hp = document.getElementById('tw-hp');
+    let hh = '';
+    for (let i = 0; i < 3; i++) hh += `<i class="${i < t.hp ? '' : i < t.maxHp ? 'empty' : 'lost'}"></i>`;
+    hp.innerHTML = hh;
+    hp.setAttribute('aria-label', `HP ${t.hp} / ${t.maxHp}`);
+    const lim = timeLimit() * 1000;
+    const low = t.phase === 'play' && t.timeLeft <= 30000;
+    const tm = document.getElementById('tw-time');
+    tm.textContent = fmt(t.timeLeft);
+    tm.classList.toggle('low', low);
+    const bar = document.getElementById('tw-bar');
+    bar.style.width = Math.max(0, Math.min(100, t.timeLeft / lim * 100)) + '%';
+    bar.classList.toggle('low', low);
+    const meta = [`制限 ${fmt(lim)}`, `難易度 ${t.d}`, SIZE_NAME[t.size], `ボスHP ${t.bossHp}`];
+    document.getElementById('tw-meta').innerHTML =
+      meta.map(x => `<span class="chip">${x}</span>`).join('') +
+      (t.grayOff ? '' : '<span class="chip">不使用ユニット表示</span>') +
+      (t.shuffle ? '<span class="chip debuff">見た目シャッフル</span>' : '');
+  }
+
+  function saveTower() {
+    if (!tower) return;
+    try { localStorage.setItem('shikihoui-tower', JSON.stringify({ tower, placed, revealed, lancerDir })); } catch (e) {}
+  }
+  function loadTower() {
+    try {
+      const x = JSON.parse(localStorage.getItem('shikihoui-tower') || 'null');
+      return x && x.tower && x.tower.v === 1 ? x : null;
+    } catch (e) { return null; }
+  }
+
+  // Rebuild a saved run: the board is regenerated from its seed
+  function resumeTower(st) {
+    tower = st.tower;
+    buildTowerBoard();
+    if (tower.phase === 'play') {
+      const eIdx = enemyIndex(puz), used = new Set();
+      for (const t of Object.keys(st.placed || {})) {
+        const c = st.placed[t];
+        if (TYPES.includes(t) && Number.isInteger(c) && c >= 0 && c < puz.n * puz.n && eIdx[c] < 0 && !used.has(c)) { placed[t] = c; used.add(c); }
+      }
+    } else {
+      showSolution();
+      revealed = tower.phase === 'fail' || tower.phase === 'over';
+    }
+  }
+
+  // timer: counts only while a tower board is being played and the page is visible
+  let lastTick = performance.now(), saveTick = 0;
+  setInterval(() => {
+    const now = performance.now(), dt = now - lastTick;
+    lastTick = now;
+    if (mode !== 'tower' || !tower || tower.phase !== 'play' || busy || document.hidden) return;
+    tower.timeLeft -= Math.min(dt, 1000);
+    if (tower.timeLeft <= 0) { tower.timeLeft = 0; towerFail('time'); return; }
+    updateHud();
+    if (++saveTick % 4 === 0) saveTower();
+  }, 250);
+
+  // ---- mode switching
+  function stash() { ctx[mode] = { puz, placed, lancerDir, selected, revealed, seed, looks }; }
+  function unstash(m) {
+    const c = ctx[m];
+    ({ puz, placed, lancerDir, selected, revealed, seed, looks } = c);
+    answerArmed = false; lastMsg = null;
+  }
+  function setMode(m, st) {
+    if (m === mode && puz) return;
+    if (puz) stash();
+    mode = m; quitArmed = false;
+    try { localStorage.setItem('shikihoui-mode', m); } catch (e) {}
+    if (ctx[m]) { unstash(m); render(); return; }
+    withBusy(() => {
+      if (m === 'tower') {
+        const saved = st || loadTower();
+        if (saved) resumeTower(saved); else newRun();
+      } else {
+        looks = null;
+        startFree(load());
+      }
+    });
+  }
+  document.querySelectorAll('.seg button[data-mode]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+  document.getElementById('btn-quit').addEventListener('click', () => {
+    if (busy || mode !== 'tower') return;
+    if (!quitArmed) { quitArmed = true; render(); return; }
+    quitArmed = false;
+    withBusy(newRun);
+  });
+
+  function startFree(st) {
+    if (st && LEVELS[st.level] && Number.isFinite(st.seed)) {
+      newPuzzle(st.seed, st.level, DIFFS[st.diff] ? st.diff : 'hard');
+      if (st.placed && typeof st.placed === 'object') {
+        const eIdx = enemyIndex(puz), used = new Set();
+        for (const t of Object.keys(st.placed)) {
+          const c = st.placed[t];
+          if (TYPES.includes(t) && Number.isInteger(c) && c >= 0 && c < puz.n * puz.n && eIdx[c] < 0 && !used.has(c)) { placed[t] = c; used.add(c); }
+        }
+        revealed = !!st.revealed;
+      }
+    } else newPuzzle(Math.floor(Math.random() * 1000000), 'normal', 'normal');
+  }
+
+  function start(data) {
+    data = data || {};
+    let m = data.mode;
+    if (!m) { try { m = localStorage.getItem('shikihoui-mode'); } catch (e) {} }
+    if (m !== 'tower') m = 'free';
+    mode = m;
+    withBusy(() => {
+      if (m === 'tower') {
+        const saved = data.tower ? data.tower : loadTower();
+        if (saved) resumeTower(saved); else newRun();
+      } else {
+        startFree(data.free && data.free.seed ? data.free : load());
+      }
+    });
+  }
+  window.claude?.hot?.snapshot?.(() => ({
+    mode,
+    free: mode === 'free' ? { level, diff, seed, placed, revealed } : null,
+    tower: tower ? { tower, placed: mode === 'tower' ? placed : {}, revealed, lancerDir } : null
+  }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<script src="../../back.js"></script>
+</body></html>

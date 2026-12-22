@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>焚き火バトル</title>
+<style>
+:root{
+  --bg:#16131b; --panel:#221e29; --panel2:#2c2735; --line:#3a3445;
+  --text:#f3ece2; --muted:#a59cb0; --amber:#ffc46b; --warn:#ff9a5c;
+  --p0:#56b6ff; --p1:#ff7fb6;
+  --empty:#383141; --wood:#b0703d; --woodDark:#6e3f1c; --woodEnd:#e2b07a;
+  --ash:#5d5963;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+  overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 50% 0%,#2a1a14 0%,var(--bg) 60%)}
+#app{height:100vh;height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:8px 8px 10px;gap:6px}
+/* top */
+.top{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch}
+.pl{background:var(--panel);border:2px solid transparent;border-radius:12px;padding:5px 9px;transition:border-color .2s, box-shadow .2s;min-width:0}
+.pl.active{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
+.pl .name{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.pl .name i{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.pl .total{font-size:24px;font-weight:800;line-height:1.05}
+.pl .total span{font-size:11px;font-weight:600;color:var(--muted);margin-left:2px}
+.pl .bd{font-size:11px;color:var(--muted);white-space:nowrap}
+#pl1{text-align:right}
+#pl1 .name{justify-content:flex-end}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:92px}
+.mid .ttl{font-size:12px;font-weight:800;letter-spacing:.08em;color:#e9c9a4}
+#status{font-size:12px;line-height:1.35;margin-top:2px}
+#status b{color:var(--amber)}
+#status small{color:var(--muted);display:block;font-size:10.5px}
+/* board */
+.boardwrap{flex:1;min-height:0;position:relative;background:var(--panel);border-radius:16px;border:1px solid var(--line);overflow:hidden;touch-action:none}
+#board{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);display:block;user-select:none;-webkit-user-select:none}
+#wrap3d{position:absolute;inset:0;display:none}
+#cv3d{display:block;width:100%;height:100%;touch-action:none}
+#labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels3d span{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:800;color:#d8d0e2;text-shadow:0 1px 2px #000,0 0 5px #000}
+#labels3d span.sm{font-size:11px;color:#ffd9b0}
+#labels3d span.hot{color:var(--amber)}
+#labels3d span.warn{color:var(--warn)}
+#btnCam{position:absolute;right:6px;bottom:6px;font-size:16px;padding:5px 9px;opacity:.85}
+.ovl{position:absolute;left:0;right:0;top:6px;text-align:center;pointer-events:none;padding:0 10px}
+#log{font-size:12px;color:#d9d1e3;display:inline-block;background:rgba(22,19,27,.72);padding:3px 10px;border-radius:999px;max-width:100%}
+#log:empty{display:none}
+#log .pts{color:var(--amber);font-weight:700}
+#eval{font-size:11px;color:var(--muted);margin-top:3px}
+#eval:empty{display:none}
+#eval span{background:rgba(22,19,27,.72);padding:2px 8px;border-radius:999px}
+/* bottom bar */
+.bar{display:flex;gap:6px}
+.bar > *{flex:1}
+button{font:inherit;font-size:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  padding:9px 10px;border-radius:12px;cursor:pointer;white-space:nowrap}
+button.primary{background:#e2702b;border-color:#e2702b;color:#fff;font-weight:700}
+button:disabled{opacity:.35}
+#btnDog.on{background:#3d6f3a;border-color:#6fbf68;color:#fff;font-weight:700}
+#btnDog.hidden{display:none}
+.tbtn{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 8px;cursor:pointer;user-select:none}
+.tbtn input{display:none}
+.tbtn:has(input:checked){background:#4a3420;border-color:#e2702b;color:#ffd9b0}
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(10,8,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.hidden{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column}
+.sheet .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sheet .hd .tabs{display:flex;gap:6px;flex:1}
+.sheet .hd .tabs button{padding:6px 12px;font-size:13px}
+.sheet .hd .tabs button.on{background:#e2702b;border-color:#e2702b;color:#fff;font-weight:700}
+.sheet .bd{overflow:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.grid{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:6px 12px;font-size:13px;border-radius:999px}
+.seg button.on{background:#e2702b;border-color:#e2702b;color:#fff;font-weight:700}
+.note{font-size:12px;color:var(--muted);grid-column:1/-1;margin-top:-4px;line-height:1.6}
+.rules{font-size:13px;line-height:1.75;color:#ddd3c7}
+.rules ul{padding-left:1.2em;margin:4px 0 8px}
+.rules h4{margin:10px 0 2px;font-size:13px;color:var(--amber)}
+.rules h4:first-child{margin-top:0}
+/* board svg */
+.cell polygon.hex{stroke:#16131b;stroke-width:2}
+.cell.legal{cursor:pointer}
+.cell.legal:hover polygon.hex{fill:#4a4255}
+.cell.last polygon.hex{stroke:var(--amber);stroke-width:3.5}
+.cnt{font-size:13px;font-weight:700;fill:#8d849a}
+.cnt.hot{fill:var(--amber)}
+.cnt.warn{fill:var(--warn)}
+.cntS{font-size:10px;font-weight:700;fill:#ffd9b0;opacity:.9}
+.cntS.hot{fill:var(--amber);opacity:1}
+.cntS.warn{fill:var(--warn);opacity:1}
+.hint{font-size:15px;font-weight:800}
+.edge .hit{stroke:transparent;stroke-width:18;cursor:pointer}
+.edge .slot{stroke:#5a5168;stroke-width:2.5;stroke-linecap:round}
+.edge:hover .slot{stroke:#d9b98f;stroke-width:4}
+.edge.blk .slot{stroke:#9b4357;stroke-width:2.5;stroke-dasharray:1 5}
+.vtx{cursor:pointer}
+.vtx .ring{fill:rgba(255,196,107,.18);stroke:var(--amber);stroke-width:2}
+.vtx:hover .ring{fill:rgba(255,196,107,.4)}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.flick{animation:flick 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}
+@keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(1.06,.95)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 20px;max-width:340px;width:100%;text-align:center}
+.card h2{margin:0 0 6px;font-size:24px}
+.card .res{font-size:15px;color:var(--muted);margin-bottom:14px;line-height:1.7}
+.card .btns{display:flex;gap:8px;justify-content:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="pl" id="pl0" style="--c:var(--p0)"></div>
+    <div class="mid"><div class="ttl">焚き火バトル</div><div id="status"></div></div>
+    <div class="pl" id="pl1" style="--c:var(--p1)"></div>
+  </header>
+  <div class="boardwrap">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="wrap3d"><canvas id="cv3d"></canvas><div id="labels3d"></div><button id="btnCam" title="視点リセット">⟲</button></div>
+    <div class="ovl"><div id="log"></div><div id="eval"></div></div>
+  </div>
+  <nav class="bar">
+    <button id="btnDog">🐕</button>
+    <button id="btnUndo">↶ 戻す</button>
+    <label class="tbtn"><input type="checkbox" id="optHint">💡 ヒント</label>
+    <button id="btnMenu">☰ メニュー</button>
+  </nav>
+</div>
+
+<div class="overlay hidden" id="sheet">
+  <div class="sheet">
+    <div class="hd">
+      <div class="tabs"><button data-tab="set" class="on">設定</button><button data-tab="rule">ルール</button></div>
+      <button id="btnClose">閉じる</button>
+    </div>
+    <div class="bd">
+      <div id="tab-set">
+        <div class="grid">
+          <span>ゲーム</span><div class="seg"><button class="primary" id="btnNew">新しいゲーム</button></div>
+          <span>表示</span><div class="seg">
+            <label class="tbtn" id="tog3d"><input type="checkbox" id="opt3d" checked>3D</label>
+            <label class="tbtn"><input type="checkbox" id="optCount" checked>木の数</label>
+          </div>
+          <span>対戦</span><div class="seg" data-k="mode"><button data-v="cpu">CPU戦</button><button data-v="pvp">2人対戦</button></div>
+          <span>手番</span><div class="seg" data-k="side"><button data-v="0">あなたが先手</button><button data-v="1">あなたが後手</button></div>
+          <span>CPU</span><div class="seg" data-k="level"><button data-v="easy">やさしい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button></div>
+          <span>木材を置く</span><div class="seg" data-k="place"><button data-v="edge">辺に置く</button><button data-v="cell">マスに置く</button></div>
+          <span>幅</span><div class="seg" data-k="wd"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+          <span>行数</span><div class="seg" data-k="rows"><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div>
+          <span>灰の点数</span><div class="seg" data-k="ashPts"><button data-v="2">2点</button><button data-v="3">3点</button></div>
+          <span>岩</span><div class="seg" data-k="rocks"><button data-v="0">なし</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+          <span>犬の数</span><div class="seg" data-k="dogs"><button data-v="0">なし</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+          <div class="note" id="shapeNote"></div>
+          <div class="note">ルール系の設定を変えると新しいゲームが始まります。「マスに置く」で18マス以下の盤では、「つよい」CPUとヒントが最後まで完全に読み切ります。それ以外は時間制限つきの先読みです。</div>
+        </div>
+      </div>
+      <div id="tab-rule" class="rules" style="display:none">
+        <h4>基本（標準：3・4・3の盤、犬2匹、岩2個、灰3点）</h4>
+        <ul>
+          <li>手番ごとに、空いている<b>辺</b>に木材を1本置く。</li>
+          <li>マスを囲む辺の木材がちょうど<b>3本</b>になったら、手番プレイヤーがそのマスに<b>火</b>を置く（+1点）。</li>
+          <li><b>4本</b>になったら火をもう1つ重ねる（+1点）。</li>
+          <li><b>6本すべて</b>そろったら火は<b>灰</b>になる。1つは盤に残り、1つを手番プレイヤーが獲得（+3点、設定で2点にも変更可）。</li>
+          <li>1本の辺は隣り合う2マスにまたがるので、両方のマスで同時に条件を満たすことがある。条件を満たしたマスはすべて手番プレイヤーのもの。火を置いても手番は交代する。</li>
+        </ul>
+        <h4>岩（盤の準備）</h4>
+        <ul>
+          <li>開始時に、ランダムな辺に岩を置く。岩の辺には誰も木材を置けない。</li>
+          <li>岩に接するマスは6本そろわないので灰にならない（火重ねまで）。</li>
+        </ul>
+        <h4>犬</h4>
+        <ul>
+          <li>各プレイヤーは犬を2匹持っている。木材の代わりに、犬を<b>頂点</b>に置くことができる（それで1手）。</li>
+          <li>置ける頂点：<b>火が燃えているマス</b>（灰は除く）の角で、<b>相手の犬と隣り合わず</b>、隣に<b>空いた辺が1本以上</b>あるところ。盤の端も可。</li>
+          <li>相手は犬を怖がるので、犬に接する辺には<b>木材を置けない</b>（自分は置ける）。犬は動かない。</li>
+        </ul>
+        <h4>終了と勝敗</h4>
+        <ul>
+          <li>すべての辺が埋まるか、<b>どちらか一方でも</b>置ける場所（木材・犬とも）がなくなったら、その時点で終了（次が自分の手番でなくても終わる）。</li>
+          <li>点数は火1つ1点、獲得した灰1つ3点。火の点はあとで灰になっても残る。<b>同点なら後手の勝ち。</b></li>
+        </ul>
+        <h4>マスに置くルール（別ルール）</h4>
+        <ul>
+          <li>空いているマスに木材を置く。周囲6マスのうち木材のマスが3つ・4つ・6つになった空きマスで、上と同じように火・火重ね・灰。</li>
+          <li>火や灰のマスは木材として数えない。盤の端のマスは周囲が6マスないので灰にならない。犬・岩・3D表示はなし。</li>
+        </ul>
+        <h4>表示</h4>
+        <ul>
+          <li>「木の数」：各マスの周囲の木材の数。<span style="color:var(--amber)">黄色</span>はあと1本で火がつく（または火が重なる）、<span style="color:var(--warn)">オレンジ</span>はあと1本で灰になるマス。</li>
+          <li>相手の犬のせいで自分が置けない辺は赤く表示。</li>
+          <li>「ヒント」：最善を尽くした場合の点差（手番側から見て）の見込み。一番良い手を黄色で表示。</li>
+          <li>3D表示：1本指のドラッグで回転、2本指でズーム、⟲で視点を戻す。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="over">
+  <div class="card">
+    <h2 id="overTitle"></h2>
+    <div class="res" id="overRes"></div>
+    <div class="btns"><button class="primary" id="btnAgain">もう一度</button><button id="btnView">盤面を見る</button></div>
+  </div>
+</div>
+
+<script>
+// 焚き火バトル engine v3
+// slot = 木材を置く場所（マス or 辺）、target = 火・灰が生まれるマス、vertex = 犬を置く頂点（辺モードのみ）
+// 手 m: m < ns なら木材（slot m）、m >= ns なら犬（頂点 m-ns）
+function buildBoard(Wd, Rows, mode, dogs, ashPts, rocks) {
+  const SQ3 = Math.sqrt(3);
+  const cells = [];
+  for (let r = 0; r < Rows; r++) {
+    const long = r % 2 === 1;
+    const len = long ? Wd + 1 : Wd;
+    for (let c = 0; c < len; c++) {
+      const x = long ? c : c + 0.5;
+      cells.push({ r, c, x, cx: SQ3 / 2 + x * SQ3, cy: 1 + r * 1.5 });
+    }
+  }
+  const nbCells = cells.map((a, i) => {
+    const out = [];
+    cells.forEach((b, j) => {
+      if (i === j) return;
+      const dr = Math.abs(a.r - b.r), dx = Math.abs(a.x - b.x);
+      if ((dr === 0 && dx === 1) || (dr === 1 && dx === 0.5)) out.push(j);
+    });
+    return out;
+  });
+  const vert = (c, k) => { const a = Math.PI / 180 * (60 * k - 90); return [c.cx + Math.cos(a), c.cy + Math.sin(a)]; };
+  let aff, edges = null, verts = [], vEdges = [], vCells = [], vNb = [];
+  if (mode === 'cell') {
+    aff = nbCells; dogs = 0;
+  } else {
+    const vmap = new Map(), emap = new Map(); edges = []; aff = [];
+    const vid = (p, cellIdx) => {
+      const k = p.map(v => v.toFixed(3)).join(',');
+      let v = vmap.get(k);
+      if (v === undefined) { v = verts.length; vmap.set(k, v); verts.push(p); vEdges.push([]); vCells.push([]); vNb.push([]); }
+      if (!vCells[v].includes(cellIdx)) vCells[v].push(cellIdx);
+      return v;
+    };
+    cells.forEach((c, i) => {
+      for (let k = 0; k < 6; k++) {
+        const a = vid(vert(c, k), i), b = vid(vert(c, (k + 1) % 6), i);
+        const key = a < b ? a + '-' + b : b + '-' + a;
+        let e = emap.get(key);
+        if (e === undefined) {
+          e = edges.length; emap.set(key, e);
+          edges.push({ a, b, p: verts[a], q: verts[b] }); aff.push([]);
+          vEdges[a].push(e); vEdges[b].push(e); vNb[a].push(b); vNb[b].push(a);
+        }
+        aff[e].push(i);
+      }
+    });
+  }
+  const ns = aff.length, nt = cells.length, nv = verts.length;
+  // 岩：最初から木材を置けない辺（ランダム）
+  const rock = new Uint8Array(ns);
+  if (mode !== 'cell' && rocks) {
+    const ids = Array.isArray(rocks) ? rocks : (() => { const a = [...Array(ns).keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, rocks); })();
+    ids.forEach(s => rock[s] = 1);
+  }
+  const deg = new Uint8Array(nt);
+  aff.forEach(a => a.forEach(t => deg[t]++));
+  let seed = 12345;
+  const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed ^ (seed >>> 15) ^ Math.imul(seed, 2654435761)) >>> 0; };
+  const mk = n => { const a = new Uint32Array(n); for (let i = 0; i < n; i++) a[i] = rnd(); return a; };
+  return { mode, Wd, Rows, dogs: dogs || 0, ashPts: ashPts || 3, rock, cells, nbCells, aff, edges, verts, vEdges, vCells, vNb, ns, nt, nv, deg,
+    z1: mk(ns), z2: mk(ns), zd1: mk(nv * 2), zd2: mk(nv * 2), zt: mk(2) };
+}
+
+function newState(B) {
+  const dog = new Int8Array(B.nv); dog.fill(-1);
+  return { wood: new Uint8Array(B.ns), cnt: new Uint8Array(B.nt), dog, dogsLeft: [B.dogs, B.dogs], turn: 0, h1: 0, h2: 0, key: 0 };
+}
+function cloneState(S) {
+  return { wood: S.wood.slice(), cnt: S.cnt.slice(), dog: S.dog.slice(), dogsLeft: S.dogsLeft.slice(), turn: S.turn, h1: S.h1, h2: S.h2, key: S.key };
+}
+const blocked = (B, S, t) => B.mode === 'cell' && S.wood[t] === 1;
+function rekey(S) { S.key = (S.h1 >>> 0) * 2097152 + ((S.h2 >>> 0) & 0x1fffff); }
+
+function gainOf(B, S, m) {
+  if (m >= B.ns) return 0;
+  let g = 0;
+  for (const t of B.aff[m]) {
+    if (blocked(B, S, t)) continue;
+    const c = S.cnt[t] + 1;
+    if (c === 3 || c === 4) g += 1;
+    else if (c === 6) g += B.ashPts;
+  }
+  return g;
+}
+function toggleTurn(B, S) { S.turn ^= 1; S.h1 ^= B.zt[0]; S.h2 ^= B.zt[1]; }
+function applyMove(B, S, m) {
+  const p = S.turn;
+  if (m < B.ns) {
+    S.wood[m] = 1; S.h1 ^= B.z1[m]; S.h2 ^= B.z2[m];
+    for (const t of B.aff[m]) S.cnt[t]++;
+  } else {
+    const v = m - B.ns;
+    S.dog[v] = p; S.dogsLeft[p]--; S.h1 ^= B.zd1[v * 2 + p]; S.h2 ^= B.zd2[v * 2 + p];
+  }
+  toggleTurn(B, S); rekey(S);
+}
+function undoMove(B, S, m) {
+  toggleTurn(B, S);
+  const p = S.turn;
+  if (m < B.ns) {
+    S.wood[m] = 0; S.h1 ^= B.z1[m]; S.h2 ^= B.z2[m];
+    for (const t of B.aff[m]) S.cnt[t]--;
+  } else {
+    const v = m - B.ns;
+    S.dog[v] = -1; S.dogsLeft[p]++; S.h1 ^= B.zd1[v * 2 + p]; S.h2 ^= B.zd2[v * 2 + p];
+  }
+  rekey(S);
+}
+// 火が燃えているマス（火1・火2、灰は除く）
+const burning = (B, S, t) => !blocked(B, S, t) && S.cnt[t] >= 3 && !(S.cnt[t] === 6 && B.deg[t] === 6);
+
+function woodOk(B, S, p, s) {
+  if (S.wood[s]) return false;
+  if (B.mode === 'cell') return S.cnt[s] < 3;
+  if (B.rock[s]) return false;
+  const e = B.edges[s], o = 1 - p;
+  return S.dog[e.a] !== o && S.dog[e.b] !== o;
+}
+function dogOk(B, S, p, v) {
+  if (S.dogsLeft[p] <= 0 || S.dog[v] !== -1) return false;
+  let fire = false;
+  for (const t of B.vCells[v]) if (burning(B, S, t)) { fire = true; break; }
+  if (!fire) return false;
+  const o = 1 - p;
+  for (const w of B.vNb[v]) if (S.dog[w] === o) return false;
+  for (const s of B.vEdges[v]) if (!S.wood[s] && !B.rock[s]) return true;
+  return false;
+}
+function isLegalFor(B, S, p, m) { return m < B.ns ? woodOk(B, S, p, m) : dogOk(B, S, p, m - B.ns); }
+function legalFor(B, S, p) {
+  const out = [];
+  for (let s = 0; s < B.ns; s++) if (woodOk(B, S, p, s)) out.push(s);
+  if (B.dogs && S.dogsLeft[p] > 0) for (let v = 0; v < B.nv; v++) if (dogOk(B, S, p, v)) out.push(B.ns + v);
+  return out;
+}
+function hasLegal(B, S, p) {
+  for (let s = 0; s < B.ns; s++) if (woodOk(B, S, p, s)) return true;
+  if (B.dogs && S.dogsLeft[p] > 0) for (let v = 0; v < B.nv; v++) if (dogOk(B, S, p, v)) return true;
+  return false;
+}
+const legalMoves = (B, S) => legalFor(B, S, S.turn);
+
+// マスモード：これ以上 火・灰 が生まれる可能性があるか（楽観的判定）
+function scoringPossibleCell(B, S) {
+  for (let j = 0; j < B.nt; j++) {
+    if (S.wood[j]) continue;
+    let pot = S.cnt[j];
+    for (const k of B.nbCells[j]) if (!S.wood[k] && S.cnt[k] < 3) pot++;
+    const c = S.cnt[j];
+    if (c < 3 && pot >= 3) return true;
+    if (c === 3 && pot >= 4) return true;
+    if (c >= 4 && c < 6 && B.deg[j] === 6 && pot === 6) return true;
+  }
+  return false;
+}
+// 終局判定。理由: 'full' | 'noscore' | 'stuck0' | 'stuck1' | null
+function overReason(B, S) {
+  if (B.mode === 'cell') {
+    if (!hasLegal(B, S, S.turn)) return 'full';
+    if (!scoringPossibleCell(B, S)) return 'noscore';
+    return null;
+  }
+  let empty = false;
+  for (let s = 0; s < B.ns; s++) if (!S.wood[s] && !B.rock[s]) { empty = true; break; }
+  if (!empty) return 'full';
+  // どちらか一方でも置ける場所（木材・犬）がなくなったら、その時点で終了
+  if (!hasLegal(B, S, 0)) return 'stuck0';
+  if (!hasLegal(B, S, 1)) return 'stuck1';
+  return null;
+}
+const isOver = (B, S) => overReason(B, S) !== null;
+function targetState(B, S, t) {
+  if (blocked(B, S, t)) return 0;
+  const c = S.cnt[t];
+  if (c === 6 && B.deg[t] === 6) return 3;
+  if (c >= 4) return 2;
+  if (c >= 3) return 1;
+  return 0;
+}
+
+// ---------- 完全解析（小さい盤・マスモード） ----------
+function makeExact(B) {
+  const memo = new Map();
+  function solve(S) {
+    const hit = memo.get(S.key);
+    if (hit !== undefined) return hit;
+    let best = 0;
+    if (!isOver(B, S)) {
+      best = -Infinity;
+      for (const i of legalMoves(B, S)) {
+        const g = gainOf(B, S, i);
+        applyMove(B, S, i);
+        const v = g - solve(S);
+        undoMove(B, S, i);
+        if (v > best) best = v;
+      }
+    }
+    memo.set(S.key, best);
+    return best;
+  }
+  function rootValues(S) {
+    const out = new Map();
+    for (const i of legalMoves(B, S)) {
+      const g = gainOf(B, S, i);
+      applyMove(B, S, i);
+      out.set(i, g - solve(S));
+      undoMove(B, S, i);
+    }
+    return out;
+  }
+  return { solve, rootValues, memo };
+}
+
+// ---------- 深さ制限探索 ----------
+function maxImmediate(B, S, moves) {
+  let m = 0;
+  for (const i of moves) { if (i >= B.ns) break; const g = gainOf(B, S, i); if (g > m) m = g; }
+  return m;
+}
+function makeSearch(B) {
+  const tt = new Map();
+  let deadline = Infinity, aborted = false, nodes = 0;
+  function nega(S, depth, alpha, beta) {
+    if ((++nodes & 1023) === 0 && Date.now() > deadline) aborted = true;
+    if (aborted) return 0;
+    if (isOver(B, S)) return 0;
+    const moves = legalMoves(B, S);
+    if (depth <= 0) return maxImmediate(B, S, moves);
+    const e = tt.get(S.key);
+    if (e && e.d >= depth) {
+      if (e.f === 0) return e.v;
+      if (e.f === 1 && e.v >= beta) return e.v;
+      if (e.f === -1 && e.v <= alpha) return e.v;
+    }
+    const scored = moves.map(i => [i, gainOf(B, S, i)]);
+    scored.sort((a, b) => b[1] - a[1]);
+    const a0 = alpha;
+    let best = -Infinity;
+    for (const [i, g] of scored) {
+      applyMove(B, S, i);
+      const v = g - nega(S, depth - 1, g - beta, g - alpha);
+      undoMove(B, S, i);
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    if (!aborted) tt.set(S.key, { d: depth, v: best, f: best <= a0 ? -1 : best >= beta ? 1 : 0 });
+    return best;
+  }
+  function rootValues(S, depth) {
+    const out = new Map();
+    for (const i of legalMoves(B, S)) {
+      const g = gainOf(B, S, i);
+      applyMove(B, S, i);
+      out.set(i, g - nega(S, depth - 1, -Infinity, Infinity));
+      undoMove(B, S, i);
+      if (aborted) break;
+    }
+    return out;
+  }
+  function iterative(S, ms, maxDepth) {
+    deadline = Date.now() + ms; aborted = false; nodes = 0;
+    let best = null, reached = 0;
+    const n = legalMoves(B, S).length;
+    for (let d = 1; d <= maxDepth; d++) {
+      const r = rootValues(S, d);
+      if (aborted) break;
+      best = r; reached = d;
+      if (d >= B.ns + 2 * B.dogs) break;
+    }
+    if (!best) { deadline = Infinity; aborted = false; best = rootValues(S, 1); reached = 1; }
+    deadline = Infinity; aborted = false;
+    return { values: best, depth: reached };
+  }
+  return { rootValues: (S, d) => { deadline = Infinity; aborted = false; return rootValues(S, d); }, iterative, tt };
+}
+
+if (typeof module !== 'undefined') module.exports = { buildBoard, newState, cloneState, gainOf, applyMove, undoMove, isLegalFor, legalFor, legalMoves, hasLegal, overReason, isOver, targetState, burning, makeExact, makeSearch };
+
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const cfg = { place: 'edge', wd: '3', rows: '3', dogs: '2', ashPts: '3', rocks: '2', view3d: '1', mode: 'cpu', side: '0', level: 'normal' };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('takibi-cfg5') || '{}')); } catch (e) {}
+const saveCfg = () => { try { localStorage.setItem('takibi-cfg5', JSON.stringify(cfg)); } catch (e) {} };
+
+let B, S, X, SR, G, history = [], cpuTimer = null, hintCache = null, dogMode = false;
+const EXACT_MAX = 18;
+
+function names() {
+  if (cfg.mode === 'pvp') return ['先手', '後手'];
+  return cfg.side === '0' ? ['あなた', 'CPU'] : ['CPU', 'あなた'];
+}
+const humanSide = () => cfg.mode === 'cpu' ? +cfg.side : -1;
+const isCpuTurn = () => cfg.mode === 'cpu' && !G.over && S.turn !== humanSide();
+const isEdge = () => B.mode === 'edge';
+
+function newGame() {
+  clearTimeout(cpuTimer);
+  B = buildBoard(+cfg.wd, +cfg.rows, cfg.place, cfg.place === 'edge' ? +cfg.dogs : 0, +cfg.ashPts, cfg.place === 'edge' ? +cfg.rocks : 0); S = newState(B);
+  X = (B.mode === 'cell' && B.ns <= EXACT_MAX) ? makeExact(B) : null;
+  SR = makeSearch(B);
+  G = { fire: [0, 0], ash: [0, 0], fires: B.cells.map(() => []), ashBy: B.cells.map(() => -1),
+        last: -1, fx: [], over: false, reason: null,
+        log: isEdge() ? 'ゲーム開始。空いている辺に木材を置こう。' : 'ゲーム開始。空いているマスに木材を置こう。' };
+  history = []; hintCache = null; dogMode = false;
+  $('over').classList.add('hidden');
+  const rowsDesc = Array.from({ length: B.Rows }, (_, r) => r % 2 ? B.Wd + 1 : B.Wd).join('・');
+  $('shapeNote').textContent = `盤：${rowsDesc}（${B.nt}マス${isEdge() ? `・辺${B.ns}本` : ''}）` + (isEdge() ? '' : '　※犬・岩は「辺に置く」ルールのみ');
+  render(); maybeCpu();
+}
+
+function snapshot() { return { S: cloneState(S), G: JSON.parse(JSON.stringify(G)) }; }
+function restore(snap) { S = cloneState(snap.S); G = snap.G; hintCache = null; dogMode = false; }
+
+function doMove(m) {
+  history.push(snapshot());
+  const p = S.turn; let f = 0, st = 0, ash = 0; const fx = [];
+  if (m < B.ns) {
+    for (const t of B.aff[m]) {
+      if (B.mode === 'cell' && S.wood[t]) continue;
+      const c = S.cnt[t] + 1;
+      if (c === 3) { G.fires[t].push(p); G.fire[p]++; f++; fx.push(t); }
+      else if (c === 4) { G.fires[t].push(p); G.fire[p]++; st++; fx.push(t); }
+      else if (c === 6) { G.ashBy[t] = p; G.ash[p]++; ash++; fx.push(t); }
+    }
+  }
+  applyMove(B, S, m);
+  G.last = m; G.fx = fx; dogMode = false;
+  const nm = names()[p], parts = [];
+  if (m >= B.ns) G.log = `${nm}：🐕 犬を置いた（残り${S.dogsLeft[p]}匹）`;
+  else {
+    if (f) parts.push(`火+${f}`); if (st) parts.push(`火重ね+${st}`); if (ash) parts.push(`灰+${ash}`);
+    const pts = f + st + ash * B.ashPts;
+    G.log = parts.length ? `${nm}：木材 → ${parts.join('・')} <span class="pts">+${pts}点</span>` : `${nm}：木材を置いた`;
+  }
+  G.reason = overReason(B, S);
+  if (G.reason) G.over = true;
+  hintCache = null;
+  render();
+  if (G.over) setTimeout(showOver, 650); else maybeCpu();
+}
+
+const score = p => G.fire[p] + G.ash[p] * B.ashPts;
+
+function reasonText() {
+  const nm = names();
+  switch (G.reason) {
+    case 'stuck0': return `${nm[0]}の置き場がなくなって終了${B.dogs ? '（犬に阻まれた）' : ''}`;
+    case 'stuck1': return `${nm[1]}の置き場がなくなって終了${B.dogs ? '（犬に阻まれた）' : ''}`;
+    case 'noscore': return 'これ以上火が生まれないため終了';
+    default: return isEdge() ? 'すべての辺が埋まって終了' : '置けるマスがなくなって終了';
+  }
+}
+function showOver() {
+  const nm = names(), a = score(0), b = score(1);
+  const w = a > b ? 0 : 1; // 同点なら後手の勝ち
+  const t = cfg.mode === 'cpu' ? (w === humanSide() ? 'あなたの勝ち！' : 'CPUの勝ち') : `${nm[w]}の勝ち！`;
+  $('overTitle').textContent = t;
+  $('overRes').innerHTML = `${nm[0]} <b>${a}</b> − <b>${b}</b> ${nm[1]}<br>` +
+    `🔥 ${G.fire[0]}・灰 ${G.ash[0]}　／　🔥 ${G.fire[1]}・灰 ${G.ash[1]}<br><small>${reasonText()}${a === b ? '・同点のため後手の勝ち' : ''}</small>`;
+  $('over').classList.remove('hidden');
+}
+
+// ---------- CPU ----------
+function pickBest(values) {
+  let best = -Infinity; for (const v of values.values()) if (v > best) best = v;
+  const c = [...values].filter(([, v]) => v >= best - 1e-9).map(([i]) => i);
+  return c[Math.random() * c.length | 0];
+}
+function remainingPlies() {
+  let n = S.dogsLeft[0] + S.dogsLeft[1];
+  for (let s = 0; s < B.ns; s++) if (!S.wood[s] && !B.rock[s]) n++;
+  return n;
+}
+function analyze() {
+  if (X) return { values: X.rootValues(S), exact: true };
+  const r = SR.iterative(S, 1400, 80);
+  return { values: r.values, exact: r.depth >= remainingPlies(), depth: r.depth };
+}
+function cpuPick() {
+  const moves = legalMoves(B, S);
+  if (cfg.level === 'easy') {
+    return pickBest(new Map(moves.map(i => [i, gainOf(B, S, i) + Math.random() * 0.5 - (i >= B.ns ? 0.3 : 0)])));
+  }
+  if (cfg.level === 'normal') {
+    const r = SR.rootValues(S, 2);
+    if (Math.random() < 0.2) for (const [k, v] of r) r.set(k, v + Math.random() * 1.2);
+    return pickBest(r);
+  }
+  return pickBest(analyze().values);
+}
+function maybeCpu() {
+  if (!isCpuTurn()) return;
+  cpuTimer = setTimeout(() => {
+    cpuTimer = setTimeout(() => { if (isCpuTurn()) doMove(cpuPick()); }, 30);
+  }, 420);
+}
+
+// ---------- render ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function hexPts(cx, cy, R) {
+  const p = [];
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 90); p.push((cx + R * Math.cos(a)).toFixed(1) + ',' + (cy + R * Math.sin(a)).toFixed(1)); }
+  return p.join(' ');
+}
+function getHints() {
+  if (!$('optHint').checked || G.over || isCpuTurn()) return null;
+  if (hintCache && hintCache.key === S.key) return hintCache;
+  const a = analyze();
+  let best = -Infinity; for (const v of a.values.values()) if (v > best) best = v;
+  hintCache = { key: S.key, values: a.values, best, exact: a.exact, depth: a.depth };
+  return hintCache;
+}
+function cntClass(cnt) {
+  if (cnt === 5) return ' warn';
+  if (cnt === 2 || cnt === 3) return ' hot';
+  return '';
+}
+const fmt = v => { const r = Math.round(v * 10) / 10; return r > 0 ? '+' + r : r < 0 ? '−' + (-r) : '±0'; };
+const isBestHint = (h, m) => h && h.values.has(m) && Math.abs(h.values.get(m) - h.best) < 1e-9;
+
+function render() {
+  const nm = names(), me = S.turn;
+  for (const p of [0, 1]) {
+    const box = $('pl' + p);
+    box.classList.toggle('active', !G.over && S.turn === p);
+    const dogs = B.dogs ? ` 🐕${S.dogsLeft[p]}` : '';
+    box.innerHTML = `<div class="name"><i></i>${nm[p]}・${p === 0 ? '先手' : '後手'}</div>
+      <div class="total">${score(p)}<span>点</span></div>
+      <div class="bd">🔥${G.fire[p]} 灰${G.ash[p]}${dogs}</div>`;
+  }
+  const humanTurn = !G.over && !isCpuTurn();
+  const myMoves = humanTurn ? legalFor(B, S, me) : [];
+  const dogMoves = myMoves.filter(m => m >= B.ns);
+  const woodMoves = myMoves.length - dogMoves.length;
+  if (dogMode && !dogMoves.length) dogMode = false;
+  if (humanTurn && !woodMoves && dogMoves.length) dogMode = true; // 木材が置けないなら犬しかない
+
+  const where = isEdge() ? '辺' : 'マス';
+  if (G.over) $('status').innerHTML = `<b>ゲーム終了</b><small>${reasonText()}</small>`;
+  else if (isCpuTurn()) $('status').innerHTML = 'CPU<br>考え中…';
+  else if (dogMode) $('status').innerHTML = `<b>${nm[me]}</b>の番<small>🐕 頂点をタップ</small>`;
+  else $('status').innerHTML = `<b>${nm[me]}</b>の番<small>${where}をタップ</small>`;
+  $('log').innerHTML = G.log;
+  $('btnUndo').disabled = history.length === 0;
+  const bd = $('btnDog');
+  bd.classList.toggle('hidden', !B.dogs);
+  bd.classList.toggle('on', dogMode);
+  bd.disabled = !humanTurn || !dogMoves.length || (dogMode && !woodMoves);
+  bd.textContent = dogMode ? '🪵 木材' : `🐕 犬 ×${S.dogsLeft[me]}`;
+
+  const hints = getHints();
+  if (hints) {
+    const v = hints.best;
+    const tag = hints.exact ? '完全読み' : `${hints.depth}手先読み`;
+    let dogBest = false; for (const [m, x] of hints.values) if (m >= B.ns && Math.abs(x - v) < 1e-9) dogBest = true;
+    $('eval').innerHTML = `<span>${tag}：最善で ${nm[me]} ${fmt(v)}${dogBest ? '・犬がおすすめ' : ''}</span>`;
+  } else $('eval').innerHTML = '';
+
+  $('tog3d').style.display = (V3.ok && isEdge()) ? '' : 'none';
+  const want3d = use3D();
+  $('board').style.display = want3d ? 'none' : 'block';
+  $('wrap3d').style.display = want3d ? 'block' : 'none';
+  if (want3d) { V3.show(true); V3.build({ hints, humanTurn, me, showCnt: $('optCount').checked }); G.fx = []; return; }
+  V3.show(false);
+  const svg = $('board'); svg.innerHTML = '';
+  const R = 30, pad = isEdge() ? 12 : 6, SQ3 = Math.sqrt(3);
+  const vw = (B.Wd + 1) * SQ3 * R + pad * 2, vh = ((B.Rows - 1) * 1.5 + 2) * R + pad * 2;
+  svg.setAttribute('viewBox', `0 0 ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  const defs = el('defs', {}, svg);
+  const g1 = el('radialGradient', { id: 'glow', cx: '50%', cy: '60%', r: '60%' }, defs);
+  el('stop', { offset: '0%', 'stop-color': '#c2481a' }, g1);
+  el('stop', { offset: '100%', 'stop-color': '#4b1d0e' }, g1);
+  const showCnt = $('optCount').checked;
+  const P = (x, y) => [pad + x * R, pad + y * R];
+
+  // マス
+  B.cells.forEach((c, i) => {
+    const [cx, cy] = P(c.cx, c.cy);
+    const isWood = B.mode === 'cell' && S.wood[i] === 1;
+    const cnt = S.cnt[i], deg = B.deg[i];
+    const st = targetState(B, S, i);
+    const legal = !isEdge() && humanTurn && isLegalFor(B, S, me, i);
+    const g = el('g', { class: 'cell' + (legal ? ' legal' : '') + (!isEdge() && i === G.last ? ' last' : '') }, svg);
+    let fill = 'var(--empty)';
+    if (isWood) fill = 'var(--wood)';
+    else if (st === 3) fill = 'var(--ash)';
+    else if (st) fill = 'url(#glow)';
+    el('polygon', { class: 'hex', points: hexPts(cx, cy, isEdge() ? R - 3 : R - 1), fill }, g);
+    const inner = el('g', { class: G.fx.includes(i) ? 'pop' : '' }, g);
+    const fs = isEdge() ? 0.8 : 1;
+
+    if (isWood) {
+      for (const dy of [-0.2, 0.2]) {
+        const y = cy + dy * R, off = dy < 0 ? -0.08 : 0.08;
+        el('rect', { x: cx - 0.55 * R + off * R, y: y - 0.13 * R, width: 1.1 * R, height: 0.26 * R, rx: 0.13 * R, fill: 'var(--woodDark)' }, inner);
+        el('circle', { cx: cx + 0.55 * R + off * R - 0.13 * R, cy: y, r: 0.13 * R, fill: 'var(--woodEnd)', stroke: 'var(--woodDark)', 'stroke-width': 1.5 }, inner);
+      }
+    } else if (st === 3) {
+      el('ellipse', { cx, cy: cy + 0.16 * R, rx: 0.5 * R * fs, ry: 0.18 * R * fs, fill: '#8e8a93' }, inner);
+      el('ellipse', { cx, cy: cy + 0.02 * R, rx: 0.33 * R * fs, ry: 0.2 * R * fs, fill: '#b5b1ba' }, inner);
+      el('ellipse', { cx: cx - 0.05 * R, cy: cy - 0.1 * R, rx: 0.16 * R * fs, ry: 0.11 * R * fs, fill: '#d6d3da' }, inner);
+      const t = el('text', { x: cx, y: cy - 0.45 * R, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 9.5, 'font-weight': 700, fill: G.ashBy[i] === 0 ? 'var(--p0)' : 'var(--p1)' }, inner);
+      t.textContent = '灰+' + B.ashPts;
+    } else if (st) {
+      const fl = el('g', { class: 'flick' }, inner);
+      if (st === 1) {
+        const t = el('text', { x: cx, y: cy - 0.02 * R, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': R * 0.9 * fs }, fl); t.textContent = '🔥';
+      } else {
+        for (const dx of [-0.24, 0.24]) { const t = el('text', { x: cx + dx * R * fs, y: cy - 0.02 * R, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': R * 0.74 * fs }, fl); t.textContent = '🔥'; }
+      }
+    }
+    if (!isWood && G.fires[i].length) {
+      const own = G.fires[i], n = own.length;
+      own.forEach((p, k) => el('circle', { cx: cx + (k - (n - 1) / 2) * 0.3 * R, cy: cy + 0.56 * R, r: 0.1 * R, fill: p === 0 ? 'var(--p0)' : 'var(--p1)', stroke: '#16131b', 'stroke-width': 1 }, g));
+    }
+    if (!isWood && st !== 3) {
+      const h = hints && legal ? hints.values.get(i) : undefined;
+      if (h !== undefined) {
+        const best = isBestHint(hints, i);
+        const t = el('text', { x: cx, y: cy + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'hint',
+          fill: best ? 'var(--amber)' : (h < 0 ? '#ff8a8a' : '#cfc7da') }, g);
+        t.textContent = fmt(h).replace('±0', '0');
+        if (best) el('polygon', { points: hexPts(cx, cy, R - 5), fill: 'none', stroke: 'var(--amber)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, g);
+        if (showCnt) { const t2 = el('text', { x: cx, y: cy - 0.55 * R, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'cnt' + cntClass(cnt), 'font-size': 10 }, g); t2.textContent = cnt; }
+      } else if (showCnt) {
+        if (st) {
+          const t = el('text', { x: cx, y: cy - 0.58 * R, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'cntS' + cntClass(cnt) }, g);
+          t.textContent = `${cnt}/${deg}`;
+        } else {
+          const t = el('text', { x: cx, y: cy + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'cnt' + cntClass(cnt) }, g);
+          t.textContent = cnt;
+        }
+      }
+    }
+    if (legal) g.addEventListener('click', () => { if (!G.over && !isCpuTurn() && isLegalFor(B, S, S.turn, i)) doMove(i); });
+  });
+
+  if (isEdge()) {
+    // 辺
+    const woodLayer = el('g', {}, svg);
+    B.edges.forEach((e, s) => {
+      const [x1, y1] = P(...e.p), [x2, y2] = P(...e.q);
+      const sh = 0.2, ax = x1 + (x2 - x1) * sh, ay = y1 + (y2 - y1) * sh, bx = x2 - (x2 - x1) * sh, by = y2 - (y2 - y1) * sh;
+      if (B.rock[s]) {
+        const g = el('g', {}, woodLayer);
+        el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: '#2a2730', 'stroke-width': 11, 'stroke-linecap': 'round' }, g);
+        [[0.2, 5.2], [0.5, 6.2], [0.8, 4.8]].forEach(([f, r]) => el('circle', { cx: ax + (bx - ax) * f, cy: ay + (by - ay) * f, r, fill: '#8d8894', stroke: '#2a2730', 'stroke-width': 1.5 }, g));
+        return;
+      }
+      if (S.wood[s]) {
+        const g = el('g', {}, woodLayer);
+        if (s === G.last) el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: 'var(--amber)', 'stroke-width': 13, 'stroke-linecap': 'round' }, g);
+        el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: 'var(--woodDark)', 'stroke-width': 9, 'stroke-linecap': 'round' }, g);
+        el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: 'var(--wood)', 'stroke-width': 5.5, 'stroke-linecap': 'round' }, g);
+        el('circle', { cx: bx, cy: by, r: 3, fill: 'var(--woodEnd)' }, g);
+        return;
+      }
+      const blockedForMe = humanTurn && !woodOkUI(s, me);
+      const legal = humanTurn && !dogMode && !blockedForMe;
+      const g = el('g', { class: 'edge' + (blockedForMe ? ' blk' : '') }, svg);
+      const attrs = { x1: ax, y1: ay, x2: bx, y2: by, class: 'slot' };
+      if (hints && !blockedForMe && !dogMode) {
+        const v = hints.values.get(s);
+        if (isBestHint(hints, s)) attrs.style = 'stroke:var(--amber);stroke-width:4.5';
+        else if (v !== undefined && v < hints.best - 2.5) attrs.style = 'stroke:#6a4a55';
+      }
+      if (dogMode) attrs.style = 'opacity:.45';
+      el('line', attrs, g);
+      if (legal) {
+        el('line', { x1: ax, y1: ay, x2: bx, y2: by, class: 'hit' }, g);
+        g.addEventListener('click', () => { if (!G.over && !isCpuTurn() && !dogMode && isLegalFor(B, S, S.turn, s)) doMove(s); });
+      }
+    });
+    // 犬・置ける頂点
+    B.verts.forEach((pt, v) => {
+      const [x, y] = P(...pt);
+      const m = B.ns + v;
+      if (S.dog[v] >= 0) {
+        const g = el('g', { class: m === G.last ? 'pop' : '' }, svg);
+        if (m === G.last) el('circle', { cx: x, cy: y, r: 14.5, fill: 'none', stroke: 'var(--amber)', 'stroke-width': 2.5 }, g);
+        el('circle', { cx: x, cy: y, r: 11.5, fill: '#1d1a23', stroke: S.dog[v] === 0 ? 'var(--p0)' : 'var(--p1)', 'stroke-width': 3 }, g);
+        const t = el('text', { x, y: y + 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 13 }, g); t.textContent = '🐕';
+        return;
+      }
+      if (dogMode && humanTurn && isLegalFor(B, S, me, m)) {
+        const g = el('g', { class: 'vtx' }, svg);
+        el('circle', { cx: x, cy: y, r: 10, class: 'ring', style: isBestHint(hints, m) ? 'stroke-width:3.5;fill:rgba(255,196,107,.45)' : '' }, g);
+        el('circle', { cx: x, cy: y, r: 16, fill: 'transparent' }, g);
+        g.addEventListener('click', () => { if (!G.over && !isCpuTurn() && isLegalFor(B, S, S.turn, m)) doMove(m); });
+      } else if (!dogMode && humanTurn && isBestHint(hints, m)) {
+        el('circle', { cx: x, cy: y, r: 6, fill: 'none', stroke: 'var(--amber)', 'stroke-width': 2, 'stroke-dasharray': '2 2' }, svg);
+      }
+    });
+  }
+  G.fx = [];
+}
+function woodOkUI(s, p) { return isLegalFor(B, S, p, s); }
+
+// ---------- 3D view（WebGL・外部ライブラリなし） ----------
+const V3 = (() => {
+  const cv = $('cv3d'), lab = $('labels3d');
+  let gl = null;
+  try { gl = cv.getContext('webgl', { antialias: true }) || cv.getContext('experimental-webgl'); } catch (e) {}
+  if (!gl) return { ok: false, show() {}, build() {} };
+
+  const VS = `attribute vec3 aPos; attribute vec3 aNor;
+uniform mat4 uMVP; uniform mat4 uModel;
+varying vec3 vN; varying vec3 vW;
+void main(){ vec4 w = uModel*vec4(aPos,1.0); vW = w.xyz; vN = (uModel*vec4(aNor,0.0)).xyz; gl_Position = uMVP*vec4(aPos,1.0); }`;
+  const FS = `precision mediump float;
+uniform vec3 uColor; uniform vec3 uEmis; uniform vec3 uFireP[12]; uniform float uFireI[12]; uniform int uFireN;
+varying vec3 vN; varying vec3 vW;
+void main(){
+  vec3 n = normalize(vN);
+  vec3 L = normalize(vec3(-0.45,1.0,0.55));
+  float d = max(dot(n,L),0.0);
+  float hemi = 0.5+0.5*n.y;
+  vec3 col = uColor*(0.22 + 0.32*hemi*vec3(0.72,0.78,1.0) + 0.6*d*vec3(1.0,0.9,0.78));
+  for(int i=0;i<12;i++){
+    if(i>=uFireN) break;
+    vec3 lv = uFireP[i]-vW; float dist = length(lv);
+    float a = (0.35+0.65*max(dot(n,lv/dist),0.0))/(1.0+dist*dist*2.2);
+    col += uColor*vec3(1.0,0.48,0.18)*a*uFireI[i];
+  }
+  gl_FragColor = vec4(col+uEmis,1.0);
+}`;
+  function sh(t, src) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  const prog = gl.createProgram();
+  try {
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+  } catch (e) { return { ok: false, show() {}, build() {} }; }
+  const U = n => gl.getUniformLocation(prog, n);
+  const loc = { pos: gl.getAttribLocation(prog, 'aPos'), nor: gl.getAttribLocation(prog, 'aNor'),
+    mvp: U('uMVP'), model: U('uModel'), color: U('uColor'), emis: U('uEmis'), fireP: U('uFireP'), fireI: U('uFireI'), fireN: U('uFireN') };
+
+  // ---- geometry ----
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  function tri(arr, a, b, c, n) { for (const p of [a, b, c]) arr.push(p[0], p[1], p[2], n[0], n[1], n[2]); }
+  function triOut(arr, a, b, c, ref) {
+    let n = norm(cross(sub(b, a), sub(c, a)));
+    const cen = [(a[0] + b[0] + c[0]) / 3 - ref[0], (a[1] + b[1] + c[1]) / 3 - ref[1], (a[2] + b[2] + c[2]) / 3 - ref[2]];
+    if (n[0] * cen[0] + n[1] * cen[1] + n[2] * cen[2] < 0) n = [-n[0], -n[1], -n[2]];
+    tri(arr, a, b, c, n);
+  }
+  function mk(arr) { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { buf, count: arr.length / 6 }; }
+  function prism(n, a0) { // 縦向き y:0..1, 半径1
+    const a = [], P = k => { const t = a0 + k * 2 * Math.PI / n; return [Math.cos(t), Math.sin(t)]; };
+    for (let k = 0; k < n; k++) {
+      const [x1, z1] = P(k), [x2, z2] = P(k + 1), m = norm([(x1 + x2) / 2, 0, (z1 + z2) / 2]);
+      tri(a, [x1, 0, z1], [x2, 0, z2], [x2, 1, z2], m); tri(a, [x1, 0, z1], [x2, 1, z2], [x1, 1, z1], m);
+      tri(a, [0, 1, 0], [x1, 1, z1], [x2, 1, z2], [0, 1, 0]); tri(a, [0, 0, 0], [x2, 0, z2], [x1, 0, z1], [0, -1, 0]);
+    }
+    return mk(a);
+  }
+  function cylX(n) { // x方向 -0.5..0.5、半径1
+    const a = [];
+    for (let k = 0; k < n; k++) {
+      const t1 = k * 2 * Math.PI / n, t2 = (k + 1) * 2 * Math.PI / n;
+      const p1 = [Math.cos(t1), Math.sin(t1)], p2 = [Math.cos(t2), Math.sin(t2)];
+      const n1 = [0, p1[0], p1[1]], n2 = [0, p2[0], p2[1]];
+      const A = [-.5, p1[0], p1[1]], Bq = [.5, p1[0], p1[1]], C = [.5, p2[0], p2[1]], D = [-.5, p2[0], p2[1]];
+      a.push(...A, ...n1, ...Bq, ...n1, ...C, ...n2, ...A, ...n1, ...C, ...n2, ...D, ...n2);
+      tri(a, [.5, 0, 0], Bq, C, [1, 0, 0]); tri(a, [-.5, 0, 0], D, A, [-1, 0, 0]);
+    }
+    return mk(a);
+  }
+  function cone(n) {
+    const a = [];
+    for (let k = 0; k < n; k++) {
+      const t1 = k * 2 * Math.PI / n, t2 = (k + 1) * 2 * Math.PI / n;
+      const p1 = [Math.cos(t1), 0, Math.sin(t1)], p2 = [Math.cos(t2), 0, Math.sin(t2)];
+      triOut(a, p1, p2, [0, 1, 0], [0, 0.3, 0]); tri(a, [0, 0, 0], p2, p1, [0, -1, 0]);
+    }
+    return mk(a);
+  }
+  function sphere(la, lo) {
+    const a = [], P = (i, j) => { const th = Math.PI * i / la, ph = 2 * Math.PI * j / lo; return [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; };
+    for (let i = 0; i < la; i++) for (let j = 0; j < lo; j++) {
+      const A = P(i, j), Bq = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1);
+      a.push(...A, ...A, ...Bq, ...Bq, ...C, ...C, ...A, ...A, ...C, ...C, ...D, ...D);
+    }
+    return mk(a);
+  }
+  function box() {
+    const a = [], f = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    for (const n of f) {
+      const u = n[0] ? [0, 1, 0] : [1, 0, 0], v = cross(n, u);
+      const c = n.map(x => x * .5), q = (s, t) => [c[0] + (u[0] * s + v[0] * t) * .5, c[1] + (u[1] * s + v[1] * t) * .5, c[2] + (u[2] * s + v[2] * t) * .5];
+      tri(a, q(-1, -1), q(1, -1), q(1, 1), n); tri(a, q(-1, -1), q(1, 1), q(-1, 1), n);
+    }
+    return mk(a);
+  }
+  const GEO = { hex: prism(6, -Math.PI / 2), disc: prism(16, 0), log: cylX(12), cone: cone(10), ball: sphere(8, 12), rock: sphere(4, 6), box: box() };
+
+  // ---- matrices（列優先） ----
+  const I = () => { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; };
+  function mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+  function TRS(t, ry, s) { // T * Ry * S
+    const c = Math.cos(ry), sn = Math.sin(ry), m = I();
+    m[0] = c * s[0]; m[2] = -sn * s[0]; m[5] = s[1]; m[8] = sn * s[2]; m[10] = c * s[2];
+    m[12] = t[0]; m[13] = t[1]; m[14] = t[2]; return m;
+  }
+  function persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), m = new Float32Array(16); m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; }
+  function lookAt(e, c, up) {
+    const z = norm(sub(e, c)), x = norm(cross(up, z)), y = cross(z, x), m = I();
+    m[0] = x[0]; m[4] = x[1]; m[8] = x[2]; m[1] = y[0]; m[5] = y[1]; m[9] = y[2]; m[2] = z[0]; m[6] = z[1]; m[10] = z[2];
+    m[12] = -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]); m[13] = -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]); m[14] = -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]);
+    return m;
+  }
+  function inv(m) {
+    const a = m, o = new Float32Array(16);
+    const b00 = a[0] * a[5] - a[1] * a[4], b01 = a[0] * a[6] - a[2] * a[4], b02 = a[0] * a[7] - a[3] * a[4], b03 = a[1] * a[6] - a[2] * a[5], b04 = a[1] * a[7] - a[3] * a[5], b05 = a[2] * a[7] - a[3] * a[6];
+    const b06 = a[8] * a[13] - a[9] * a[12], b07 = a[8] * a[14] - a[10] * a[12], b08 = a[8] * a[15] - a[11] * a[12], b09 = a[9] * a[14] - a[10] * a[13], b10 = a[9] * a[15] - a[11] * a[13], b11 = a[10] * a[15] - a[11] * a[14];
+    const d = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+    o[0] = (a[5] * b11 - a[6] * b10 + a[7] * b09) * d; o[1] = (a[2] * b10 - a[1] * b11 - a[3] * b09) * d; o[2] = (a[13] * b05 - a[14] * b04 + a[15] * b03) * d; o[3] = (a[10] * b04 - a[9] * b05 - a[11] * b03) * d;
+    o[4] = (a[6] * b08 - a[4] * b11 - a[7] * b07) * d; o[5] = (a[0] * b11 - a[2] * b08 + a[3] * b07) * d; o[6] = (a[14] * b02 - a[12] * b05 - a[15] * b01) * d; o[7] = (a[8] * b05 - a[10] * b02 + a[11] * b01) * d;
+    o[8] = (a[4] * b10 - a[5] * b08 + a[7] * b06) * d; o[9] = (a[1] * b08 - a[0] * b10 - a[3] * b06) * d; o[10] = (a[12] * b04 - a[13] * b02 + a[15] * b00) * d; o[11] = (a[9] * b02 - a[8] * b04 - a[11] * b00) * d;
+    o[12] = (a[5] * b07 - a[4] * b09 - a[6] * b06) * d; o[13] = (a[0] * b09 - a[1] * b07 + a[2] * b06) * d; o[14] = (a[13] * b01 - a[12] * b03 - a[14] * b00) * d; o[15] = (a[8] * b03 - a[9] * b01 + a[10] * b00) * d;
+    return o;
+  }
+  const xf = (m, v) => { const o = [0, 0, 0, 0]; for (let r = 0; r < 4; r++) o[r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3]; return o; };
+
+  // ---- camera ----
+  const cam = { th: 0, ph: 0.72, zoom: 1, box: [], ex: 1, ez: 1, needReset: true };
+  const resetCam = () => { cam.needReset = true; };
+  function doReset(aspect) {
+    cam.th = (aspect < 0.95 && cam.ex > cam.ez * 1.05) ? Math.PI / 2 : 0;
+    cam.ph = 0.7; cam.zoom = 1; cam.needReset = false;
+  }
+  const eyeAt = d => [d * Math.sin(cam.ph) * Math.sin(cam.th), d * Math.cos(cam.ph), d * Math.sin(cam.ph) * Math.cos(cam.th)];
+  function fitDist(P) {
+    let lo = 1, hi = 120;
+    for (let i = 0; i < 22; i++) {
+      const d = (lo + hi) / 2, M = mul(P, lookAt(eyeAt(d), [0, -0.1, 0], [0, 1, 0]));
+      let ok = true;
+      for (const p of cam.box) { const c = xf(M, [p[0], p[1], p[2], 1]); if (c[3] <= 0 || Math.abs(c[0] / c[3]) > 0.95 || Math.abs(c[1] / c[3]) > 0.9) { ok = false; break; } }
+      if (ok) hi = d; else lo = d;
+    }
+    return hi;
+  }
+  let VP = I(), active = false, items = [], labels = [], fires = [], picks = { edges: [], verts: [] }, mid = [0, 0], built = null;
+
+  // ---- colors ----
+  const C = {
+    plate: [.12, .1, .14], empty: [.26, .23, .29], burn: [.32, .1, .05], burnE: [.22, .05, .01], ash: [.4, .39, .43],
+    log: [.66, .41, .21], logEnd: [.88, .7, .48], slot: [.32, .29, .37], slotOn: [.5, .46, .58], blk: [.55, .16, .24],
+    amber: [1, .77, .42], rock: [.5, .48, .53], p0: [.34, .71, 1], p1: [1, .5, .71],
+    flame: [.9, .28, .04], flameE: [.6, .12, .0], core: [1, .78, .3], coreE: [.75, .45, .08],
+    ashA: [.56, .55, .6], ashB: [.72, .71, .76], dog: [.86, .67, .43], dogD: [.42, .27, .15]
+  };
+  const Z3 = [0, 0, 0];
+
+  function build(ctx) {
+    const { hints, humanTurn, me, showCnt } = ctx;
+    items = []; labels = []; fires = []; picks = { edges: [], verts: [] };
+    const xs = B.cells.map(c => c.cx), zs = B.cells.map(c => c.cy);
+    mid = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+    const key = B.Wd + 'x' + B.Rows;
+    if (built !== key) {
+      const hx = (Math.max(...xs) - Math.min(...xs)) / 2 + 0.95, hz = (Math.max(...zs) - Math.min(...zs)) / 2 + 1.0;
+      cam.ex = hx; cam.ez = hz; cam.box = [];
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, 0.75]) cam.box.push([sx * hx, y, sz * hz]);
+      resetCam(); built = key;
+    }
+    const W = p => [p[0] - mid[0], p[1] - mid[1]];
+    const now = performance.now();
+    const add = (g, m, c, e, dyn) => items.push({ g: GEO[g], m, c, e: e || Z3, dyn });
+
+    add('box', TRS([0, -0.29, 0], 0, [Math.max(...xs) - Math.min(...xs) + 2.3, 0.22, Math.max(...zs) - Math.min(...zs) + 2.4]), C.plate);
+
+    B.cells.forEach((c, t) => {
+      const [x, z] = W([c.cx, c.cy]);
+      const st = targetState(B, S, t), cnt = S.cnt[t];
+      const fresh = G.fx.includes(t);
+      add('hex', TRS([x, -0.18, z], 0, [.93, .18, .93]), st === 3 ? C.ash : st ? C.burn : C.empty, st && st !== 3 ? C.burnE : null);
+      if (st === 1 || st === 2) {
+        const offs = st === 1 ? [[0, 0, 1]] : [[-.2, .06, .82], [.2, -.06, .82]];
+        offs.forEach(([dx, dz, sc], k) => {
+          const ph = t * 1.7 + k * 2.1;
+          const born = fresh ? now : 0;
+          const grow = tt => born ? Math.min(1, (tt - born) / 350) : 1;
+          add('cone', null, C.flame, C.flameE, tt => { const f = 1 + .13 * Math.sin(tt / 140 + ph) + .06 * Math.sin(tt / 57 + ph * 3); const g = grow(tt); return TRS([x + dx, 0, z + dz], 0, [.25 * sc * g, .62 * sc * f * g, .25 * sc * g]); });
+          add('cone', null, C.core, C.coreE, tt => { const f = 1 + .16 * Math.sin(tt / 110 + ph + 1); const g = grow(tt); return TRS([x + dx, 0, z + dz], 0, [.13 * sc * g, .38 * sc * f * g, .13 * sc * g]); });
+        });
+        fires.push([x, .45, z, st === 2 ? 1.25 : .9, t]);
+      } else if (st === 3) {
+        add('ball', TRS([x, .02, z], 0, [.42, .11, .42]), C.ashA);
+        add('ball', TRS([x - .04, .08, z + .02], 0, [.25, .13, .25]), C.ashB);
+        add('ball', TRS([x + .12, .05, z - .1], 0, [.12, .07, .12]), C.ashB);
+      }
+      G.fires[t].forEach((p, k, arr) => add('ball', TRS([x + (k - (arr.length - 1) / 2) * .2, .03, z + .66], 0, [.07, .07, .07]), p === 0 ? C.p0 : C.p1, p === 0 ? [.05, .15, .25] : [.25, .08, .15]));
+      if (st === 3 && G.ashBy[t] >= 0) add('disc', TRS([x, .0, z - .62], 0, [.09, .03, .09]), G.ashBy[t] === 0 ? C.p0 : C.p1);
+      if (showCnt && st !== 3) labels.push({ p: [x, st ? 1.0 : .12, z], text: st ? `${cnt}/6` : `${cnt}`, cls: (st ? 'sm' : '') + cntClass(cnt) });
+    });
+
+    B.edges.forEach((e, s) => {
+      const [x1, z1] = W(e.p), [x2, z2] = W(e.q);
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, dx = x2 - x1, dz = z2 - z1, ry = Math.atan2(-dz, dx);
+      if (B.rock[s]) {
+        [[.22, .12], [.5, .15], [.78, .11]].forEach(([f, r], k) => add('rock', TRS([x1 + dx * f, .05, z1 + dz * f], k * 1.3 + s, [r, r * .8, r]), C.rock));
+        return;
+      }
+      if (S.wood[s]) {
+        const last = s === G.last, born = last ? now : 0;
+        const ypos = tt => .085 + (born ? Math.max(0, 1 - (tt - born) / 260) ** 2 * .9 : 0);
+        add('log', null, C.log, last ? [.28, .18, .03] : null, tt => TRS([mx, ypos(tt), mz], ry, [.8, .085, .085]));
+        add('log', null, C.logEnd, null, tt => TRS([mx + dx * .4, ypos(tt), mz + dz * .4], ry, [.012, .07, .07]));
+        add('log', null, C.logEnd, null, tt => TRS([mx - dx * .4, ypos(tt), mz - dz * .4], ry, [.012, .07, .07]));
+        return;
+      }
+      const blockedForMe = humanTurn && !isLegalFor(B, S, me, s);
+      const legal = humanTurn && !dogMode && !blockedForMe;
+      let col = C.slot, em = null, h = .02;
+      if (blockedForMe) col = C.blk;
+      else if (legal) col = C.slotOn;
+      if (!dogMode && hints && hints.values.has(s) && Math.abs(hints.values.get(s) - hints.best) < 1e-9) { col = C.amber; em = [.35, .22, .04]; h = .05; }
+      if (dogMode) col = [.22, .2, .25];
+      add('box', TRS([mx, .005, mz], ry, [.66, h, .07]), col, em);
+      if (legal) picks.edges.push({ s, a: [x1, z1], b: [x2, z2] });
+    });
+
+    B.verts.forEach((pt, v) => {
+      const [x, z] = W(pt), m = B.ns + v;
+      if (S.dog[v] >= 0) {
+        const p = S.dog[v], last = m === G.last;
+        add('disc', TRS([x, 0, z], 0, [.24, .06, .24]), p === 0 ? C.p0 : C.p1, last ? [.25, .2, .05] : null);
+        const k = 1.55, y0 = .06;
+        const D = (dx, dy, dz, sx, sy, sz, col, dyn) => add('ball', TRS([x + dx * k, y0 + dy * k, z + dz * k], 0, [sx * k, sy * k, sz * k]), col, null, dyn);
+        D(0, .12, 0, .14, .09, .09, C.dog);
+        D(.12, .21, 0, .08, .075, .075, C.dog);
+        D(.19, .19, 0, .04, .033, .035, C.dogD);
+        D(.1, .27, .055, .03, .045, .025, C.dogD);
+        D(.1, .27, -.055, .03, .045, .025, C.dogD);
+        D(-.15, .18, 0, .05, .025, .025, C.dog, tt => TRS([x - .15 * k, y0 + (.18 + .015 * Math.sin(tt / 90 + v)) * k, z], 0, [.05 * k, .025 * k, .025 * k]));
+        [[.07, .05], [.07, -.05], [-.07, .05], [-.07, -.05]].forEach(([lx, lz]) => D(lx, .04, lz, .025, .05, .025, C.dog));
+        return;
+      }
+      if (dogMode && humanTurn && isLegalFor(B, S, me, m)) {
+        const best = hints && hints.values.has(m) && Math.abs(hints.values.get(m) - hints.best) < 1e-9;
+        add('disc', null, C.amber, [.45, .28, .05], tt => { const s = (best ? .2 : .15) * (1 + .1 * Math.sin(tt / 160)); return TRS([x, 0, z], 0, [s, .05, s]); });
+        picks.verts.push({ m, p: [x, z] });
+      }
+    });
+    rebuildLabels();
+  }
+
+  function rebuildLabels() {
+    lab.innerHTML = '';
+    labels.forEach(l => { const s = document.createElement('span'); s.textContent = l.text; s.className = l.cls; lab.appendChild(s); l.el = s; });
+  }
+
+  function size() {
+    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    return [w, h];
+  }
+
+  function frame(tt) {
+    if (!active) return;
+    const [w, h] = size();
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(.13, .118, .16, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    if (!w || !h) { requestAnimationFrame(frame); return; }
+    if (cam.needReset) doReset(w / h);
+    const P = persp(0.75, w / h, 0.1, 200);
+    VP = mul(P, lookAt(eyeAt(fitDist(P) * cam.zoom), [0, -0.1, 0], [0, 1, 0]));
+    gl.useProgram(prog);
+    const fp = new Float32Array(36), fi = new Float32Array(12);
+    fires.slice(0, 12).forEach((f, i) => { fp.set([f[0], f[1], f[2]], i * 3); fi[i] = f[3] * (1 + .12 * Math.sin(tt / 130 + f[4] * 1.7) + .05 * Math.sin(tt / 47 + f[4])); });
+    gl.uniform3fv(loc.fireP, fp); gl.uniform1fv(loc.fireI, fi); gl.uniform1i(loc.fireN, Math.min(12, fires.length));
+    gl.enableVertexAttribArray(loc.pos); gl.enableVertexAttribArray(loc.nor);
+    let lastBuf = null;
+    for (const it of items) {
+      const m = it.dyn ? it.dyn(tt) : it.m;
+      if (it.g !== lastBuf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, it.g.buf);
+        gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(loc.nor, 3, gl.FLOAT, false, 24, 12);
+        lastBuf = it.g;
+      }
+      gl.uniformMatrix4fv(loc.model, false, m); gl.uniformMatrix4fv(loc.mvp, false, mul(VP, m));
+      gl.uniform3fv(loc.color, it.c); gl.uniform3fv(loc.emis, it.e);
+      gl.drawArrays(gl.TRIANGLES, 0, it.g.count);
+    }
+    for (const l of labels) {
+      const c = xf(VP, [l.p[0], l.p[1], l.p[2], 1]);
+      if (c[3] <= 0) { l.el.style.display = 'none'; continue; }
+      l.el.style.display = '';
+      l.el.style.left = ((c[0] / c[3] * .5 + .5) * w).toFixed(1) + 'px';
+      l.el.style.top = ((1 - (c[1] / c[3] * .5 + .5)) * h).toFixed(1) + 'px';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---- 入力 ----
+  function groundAt(px, py, y) {
+    const w = cv.clientWidth, h = cv.clientHeight, iv = inv(VP);
+    const nx = px / w * 2 - 1, ny = 1 - py / h * 2;
+    let a = xf(iv, [nx, ny, -1, 1]), b = xf(iv, [nx, ny, 1, 1]);
+    a = a.map(v => v / a[3]); b = b.map(v => v / b[3]);
+    const t = (y - a[1]) / (b[1] - a[1]);
+    return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  function segDist(p, a, b) {
+    const vx = b[0] - a[0], vz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / (vx * vx + vz * vz)));
+    return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vz * t);
+  }
+  function tap(px, py) {
+    if (G.over || isCpuTurn()) return;
+    const g = groundAt(px, py, 0.05);
+    if (dogMode) {
+      let best = null, bd = .42;
+      for (const v of picks.verts) { const d = Math.hypot(g[0] - v.p[0], g[1] - v.p[1]); if (d < bd) { bd = d; best = v; } }
+      if (best && isLegalFor(B, S, S.turn, best.m)) doMove(best.m);
+    } else {
+      let best = null, bd = .34;
+      for (const e of picks.edges) { const d = segDist(g, e.a, e.b); if (d < bd) { bd = d; best = e; } }
+      if (best && isLegalFor(B, S, S.turn, best.s)) doMove(best.s);
+    }
+  }
+  const ptrs = new Map(); let downAt = null, moved = 0, pinch0 = null;
+  cv.addEventListener('pointerdown', ev => {
+    cv.setPointerCapture(ev.pointerId);
+    ptrs.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (ptrs.size === 1) { downAt = [ev.clientX, ev.clientY, performance.now()]; moved = 0; }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = [Math.hypot(a[0] - b[0], a[1] - b[1]), cam.zoom]; moved = 99; }
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    const prev = ptrs.get(ev.pointerId), dx = ev.clientX - prev[0], dy = ev.clientY - prev[1];
+    ptrs.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (ptrs.size === 1) {
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { cam.th -= dx * 0.009; cam.ph = Math.max(0.2, Math.min(1.35, cam.ph - dy * 0.007)); }
+    } else if (ptrs.size === 2 && pinch0) {
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      cam.zoom = Math.max(0.45, Math.min(2.2, pinch0[1] * pinch0[0] / d));
+    }
+  });
+  const up = ev => {
+    if (!ptrs.has(ev.pointerId)) return;
+    ptrs.delete(ev.pointerId);
+    if (ptrs.size < 2) pinch0 = null;
+    if (ptrs.size === 0 && downAt && moved <= 6 && performance.now() - downAt[2] < 600) {
+      const r = cv.getBoundingClientRect(); tap(ev.clientX - r.left, ev.clientY - r.top);
+    }
+    if (ptrs.size === 0) downAt = null;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', ev => { ev.preventDefault(); cam.zoom = Math.max(0.45, Math.min(2.2, cam.zoom * (1 + ev.deltaY * 0.001))); }, { passive: false });
+  $('btnCam').onclick = () => resetCam();
+
+  function show(on) {
+    if (on && !active) { active = true; requestAnimationFrame(frame); }
+    if (!on) active = false;
+  }
+  return { ok: true, show, build };
+})();
+const use3D = () => isEdge() && V3.ok && $('opt3d').checked;
+
+
+// ---------- controls ----------
+function syncSeg() {
+  document.querySelectorAll('.seg').forEach(s => {
+    const k = s.dataset.k;
+    const disabled = ((k === 'side' || k === 'level') && cfg.mode === 'pvp') || ((k === 'dogs' || k === 'rocks') && cfg.place === 'cell');
+    s.querySelectorAll('button').forEach(b => { b.classList.toggle('on', cfg[k] === b.dataset.v); b.disabled = disabled; });
+  });
+}
+document.querySelectorAll('.seg').forEach(s => s.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  cfg[s.dataset.k] = b.dataset.v; saveCfg(); syncSeg(); newGame();
+}));
+$('btnNew').onclick = () => { newGame(); $('sheet').classList.add('hidden'); };
+$('btnMenu').onclick = () => $('sheet').classList.remove('hidden');
+$('btnClose').onclick = () => $('sheet').classList.add('hidden');
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.add('hidden'); });
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('tab-set').style.display = b.dataset.tab === 'set' ? '' : 'none';
+  $('tab-rule').style.display = b.dataset.tab === 'rule' ? '' : 'none';
+});
+$('btnAgain').onclick = newGame;
+$('btnView').onclick = () => $('over').classList.add('hidden');
+$('btnDog').onclick = () => { dogMode = !dogMode; render(); };
+$('btnUndo').onclick = () => {
+  if (!history.length) return;
+  clearTimeout(cpuTimer);
+  let snap = history.pop();
+  if (cfg.mode === 'cpu') while (snap.S.turn !== humanSide() && history.length) snap = history.pop();
+  restore(snap);
+  $('over').classList.add('hidden');
+  G.log = '1手戻しました'; G.fx = [];
+  render(); maybeCpu();
+};
+$('optCount').onchange = render;
+$('opt3d').checked = cfg.view3d === '1';
+$('opt3d').onchange = () => { cfg.view3d = $('opt3d').checked ? '1' : '0'; saveCfg(); render(); };
+$('optHint').onchange = () => {
+  if ($('optHint').checked && !X) { $('eval').innerHTML = '<span>読み中…</span>'; setTimeout(render, 30); }
+  else render();
+};
+
+syncSeg();
+newGame();
+})();
+
+</script>
+<script src="../../back.js"></script>
+</body>
+</html>

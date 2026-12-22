@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>5 Minute Curse</title>
+<meta name="claude:search" content="A dark fantasy roguelike minesweeper played in black-and-white pixel art. You walk a hooded wanderer across a stone grid, opening tiles and planting a few flags to expose fifteen kinds of curses that bend the numbers or follow placement rules, in the spirit of minesweeper variants, and descend stairs to reach as deep a floor as possible before five minutes run out. Mobile-friendly tap and long-press controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Jacquard+12&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a090b;--bone:#e9e3d2;--grey:#7d766c;--dark:#3b3733;--blood:#c4262f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--bone);font:16px/1.6 "DotGothic16",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom))}
+#stage{position:relative;width:288px;height:428px;box-shadow:0 0 0 1px #1c1a1f,0 0 0 4px var(--bg),0 0 0 5px #24212a}
+#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:pointer}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(0,0,0,.55) 100%)}
+/* overlays share one look: dark field, blackletter headings and words, Japanese flavour lines */
+.ov{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;gap:6px;animation:in .3s ease-out}
+.ov[hidden]{display:none}
+@keyframes in{from{opacity:0}to{opacity:1}}
+.solid{background:var(--bg)}
+.veil{background:linear-gradient(rgba(10,9,11,.5),rgba(10,9,11,.9) 35%,rgba(10,9,11,.94))}
+.heading{margin:0;font:400 clamp(40px,12vw,54px)/1 "Jacquard 12",serif;color:var(--bone)}
+.sub{margin:0;color:var(--grey);font-size:14px;line-height:1.6}
+.best{margin:0;color:var(--grey);font-size:13px;min-height:1.4em}
+.menu{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:18px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:1px dashed var(--blood);outline-offset:2px}
+.word{font:400 clamp(28px,8.5vw,36px)/1 "Jacquard 12",serif;color:var(--bone);padding:6px 20px;min-height:46px;text-shadow:0 0 10px #000;opacity:.85;transition:opacity .15s,color .15s}
+.word:hover{opacity:1}
+.word:active{color:var(--blood);opacity:1}
+.word.dim{color:var(--grey)}
+.word.sm{font-size:24px;min-height:44px;padding:6px 14px}
+.word.warn{color:var(--blood);opacity:1}
+.word small{font:13px "DotGothic16",sans-serif;color:var(--grey);margin-left:4px;vertical-align:middle}
+#title{background:transparent;justify-content:space-between;padding:16% 12px 8%;gap:0}
+h1{margin:0;font-weight:400;font-family:"Jacquard 12",serif;text-shadow:0 0 18px rgba(0,0,0,.9)}
+h1 .pre{display:block;font-size:clamp(30px,10vw,44px);line-height:1;color:var(--bone);letter-spacing:.04em}
+h1 .name{display:block;font-size:clamp(104px,34vw,170px);line-height:.78;color:var(--blood);white-space:nowrap}
+#title .menu{margin:0}
+#title .best{margin-top:6px}
+.depth{margin:8px 0 4px;font:400 clamp(110px,36vw,150px)/.8 "Jacquard 12",serif;color:var(--blood)}
+.depth small{font-size:.45em;color:var(--bone);margin-right:2px}
+.tags{display:flex;flex-direction:column;gap:2px;min-height:2.8em}
+.tag{margin:0;font-size:13px;color:var(--blood)}
+</style>
+<main id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="盤面"></canvas>
+
+    <section id="title" class="ov">
+      <h1><span class="pre">5 Minute</span><span class="name">Curse</span></h1>
+      <nav class="menu">
+        <button id="startBtn" class="word">Descend</button>
+        <button id="dexBtn" class="word">Grimoire <small id="dexCountT"></small></button>
+        <button id="guideBtn" class="word sm dim">Guide</button>
+        <p id="titleBest" class="best"></p>
+      </nav>
+    </section>
+
+    <div id="tut" hidden>
+      <style>
+        #tut{position:absolute;left:8px;right:8px;bottom:10px;z-index:3;padding:12px 14px 4px;background:rgba(10,9,11,.94);border-top:1px solid var(--blood);box-shadow:0 0 24px #000;animation:in .25s ease-out}
+        #tut.top{bottom:auto;top:calc(16% + 4px)}
+        #tutText{margin:0;font-size:15px;line-height:1.65;color:var(--bone)}
+        #tut nav{display:flex;align-items:center;margin-top:2px}
+        #tutStep{font-size:12px;color:var(--grey)}
+        #tut nav .word{margin-left:auto}
+        #tut nav #tutSkip{margin-left:0}
+      </style>
+      <p id="tutText"></p>
+      <nav><button id="tutSkip" class="word sm dim">Skip</button><span id="tutStep"></span><button id="tutNext" class="word sm">Next</button></nav>
+    </div>
+
+    <section id="pause" class="ov solid" hidden>
+      <p class="heading">Paused</p>
+      <p class="sub">時は止まっている</p>
+      <nav class="menu">
+        <button id="resumeBtn" class="word">Resume</button>
+        <button id="quitBtn" class="word dim">Abandon</button>
+      </nav>
+    </section>
+
+    <section id="end" class="ov veil" hidden>
+      <p id="endHead" class="heading"></p>
+      <p id="endWhy" class="sub"></p>
+      <p class="depth"><small>B</small><span id="endDepth">1</span></p>
+      <div class="tags"><p id="endNew" class="tag"></p><p id="endDexNew" class="tag"></p></div>
+      <p id="endBest" class="best"></p>
+      <nav class="menu">
+        <button id="againBtn" class="word">Again</button>
+        <button id="reviewBtn" class="word dim">Look back</button>
+        <button id="titleBtn" class="word dim">Title</button>
+      </nav>
+    </section>
+
+    <section id="dex" class="ov solid sheet" hidden>
+      <style>
+        .sheet{display:block;overflow-y:auto;padding:0;text-align:left;overscroll-behavior:contain}
+        .sheet header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 6px 8px 16px;background:var(--bg);border-bottom:1px solid #24212a}
+        .sheet h2{margin:0;font:400 36px/1 "Jacquard 12",serif;color:var(--bone)}
+        #dexCount{color:var(--grey);font-size:13px;margin-top:6px}
+        .sheet header .word{margin-left:auto}
+        #dexList{list-style:none;margin:0;padding:4px 14px 0}
+        #dexList li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #1a181d}
+        #dexList img{width:48px;height:48px;image-rendering:pixelated;flex:none}
+        #dexList b{font-weight:400;font-size:16px;color:var(--bone)}
+        #dexList small{margin-left:8px;font-size:12px;color:var(--blood)}
+        #dexList p{margin:2px 0 0;font-size:14px;line-height:1.5;color:#cfc8b6}
+        #dexList li.locked b,#dexList li.locked p{color:#4a4540}
+        #dexNote{margin:0;padding:14px 16px 22px;font-size:13px;color:var(--grey)}
+      </style>
+      <header><h2>Grimoire</h2><span id="dexCount"></span><button id="dexBack" class="word sm dim">Close</button></header>
+      <ul id="dexList"></ul>
+      <p id="dexNote">暴かれた呪いは力を失い、ただの一体として数えられる。</p>
+    </section>
+  </div>
+
+  <div id="below">
+    <style>
+      #below{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:10px}
+      #msg{margin:0;min-height:1.6em;font-size:15px;color:var(--bone);text-align:center;transition:opacity .8s;padding:0 8px}
+      #msg.fade{opacity:0}
+      #bar{display:flex;gap:18px;align-items:center;justify-content:center}
+      #bar .word{opacity:.7}
+      #bar [hidden]{display:none}
+    </style>
+    <p id="msg" aria-live="polite"></p>
+    <div id="bar"><button id="pauseBtn" class="word sm dim">Pause</button><button id="sndBtn" class="word sm dim">Sound on</button></div>
+  </div>
+</main>
+<script src="logic.js"></script>
+<script src="sprites.js"></script>
+<script src="game.js"></script>
+<script src="../../back.js"></script>
+</body>
+</html>
