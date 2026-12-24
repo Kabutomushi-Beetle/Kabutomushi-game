@@ -2,6 +2,7 @@
 // id: games/ の中のフォルダ名（サムネイルは games/フォルダ名/thumb.webp）
 // bg / fg: タイル下の帯の色と文字色　 wide: true で横2マス分になる
 window.GAMES = [
+  { id: "bakucho-fishing", title: "爆釣フィッシング", genre: "アクション", desc: "針が緑に重なったらタップ。60秒で大物を狙う釣りゲーム", bg: "#115e66", fg: "#ffe27a", wide: true },
   { id: "sai-no-tsunobue", title: "采の角笛", genre: "ボード・ダイス", desc: "嶺羊とともに闘う、六角の島のダイス決闘", bg: "#4a3a2e", fg: "#f3e6cf", wide: true },
   { id: "tsubanari", title: "鍔鳴 TSUBANARI", genre: "アクション", desc: "パリィで隙を作って妖怪を斬る、高難度ローグライク", bg: "#d93a26", fg: "#ffffff" },
   { id: "four-riders", title: "四騎包囲", genre: "パズル", desc: "4体を配置して、すべての敵を同時に倒す", bg: "#2c4a55", fg: "#e6f2f2" },
