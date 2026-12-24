@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>爆釣フィッシング</title>
 <meta name="claude:search" content="1分間の釣りゲーム。円形のスキルチェックで、回る針が緑に重なった瞬間にタップすると釣れる。コンボが時間切れになる前につなぐほど倍率と獲物が大きくなり、空き缶から魚、サメ、クジラ、最後はブループまで釣れるスコアアタック。コンボが伸びるほど、魚群、カットイン、電飾、銀玉、虹の演出が出るパチンコ風の見せ方。3Dモデルをリアルタイムでドット絵に変換した海の画面で、猫の漁師が小舟から釣る。Fishing arcade game, timing ring, pixel art.">
+<meta name="description" content="1分間で何点取れるか。針が緑に重なったらタップする、パチンコ級演出の釣りゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="爆釣フィッシング">
+<meta property="og:description" content="1分間で何点取れるか。針が緑に重なったらタップ。">
+<meta property="og:image" content="https://bakucho.kirisame-s89.workers.dev/i/top.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Dela+Gothic+One&display=swap">
 <style>
@@ -144,6 +150,9 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:4px}
 .got img{width:56px;height:56px;display:block;margin:0 auto}
 .acts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;padding:12px 4px 18px;position:sticky;bottom:0;background:#fff6dc;margin-top:4px}
 .acts .btn{color:var(--cream);padding:8px 4px}
+.acts.tw{grid-template-columns:minmax(0,1.35fr) minmax(0,1.2fr) minmax(0,.85fr);gap:12px}
+.acts.tw .btn{font-size:clamp(13px,3.9vw,16px);white-space:nowrap}.acts.tw .go{font-size:20px}
+.acts a.btn{display:grid;place-items:center;background:#0b0d1e;text-decoration:none;white-space:nowrap}
 .acts .go{font-size:22px;min-height:56px}
 </style>
   <div class="paper">
@@ -157,7 +166,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:4px}
     <ol id="rtop"></ol>
     <h3 id="rgh">得点の内訳</h3>
     <ul class="got" id="rgot"></ul>
-    <div class="acts"><button class="btn go" id="again">もう一回</button><button class="btn" id="home">タイトル</button></div>
+    <div class="acts"><button class="btn go" id="again">もう一回</button><a class="btn" id="tw" target="_blank" rel="noopener" hidden>Xでシェア</a><button class="btn" id="home">タイトル</button></div>
   </div>
 </section>
 
@@ -924,7 +933,12 @@ function result(){
   $('rsc').innerHTML=`<p>最大コンボ<b>${G.max}</b></p><p>釣った数<b>${G.hits}</b></p><p>ジャスト<b>${G.just}</b></p><p>ミス<b>${G.miss}</b></p>`;
   $('rtop').innerHTML=DB.top.map((v,i)=>`<li class="${i===G.rank?'new':''}"><span>${i+1}位</span>${fmt(v)}</li>`).join('');$('rth').textContent='歴代スコア';$('rth').hidden=!DB.top.length;
   $('rgot').innerHTML=SP.filter(s=>G.got[s.id]).sort((x,y)=>G.got[y.id].pt-G.got[x.id].pt).map(s=>`<li><img src="${icon(s)}" alt="${s.name}">×${G.got[s.id].n}<br>${fmt(G.got[s.id].pt)}点</li>`).join('');$('rgh').hidden=!b;
-  show('result');document.querySelector('.paper').scrollTop=0;for(const i of['again','home'])$(i).disabled=true;setTimeout(()=>{for(const i of['again','home'])$(i).disabled=false;if(G.mode==='result')$('again').focus({preventScroll:true})},650)}
+  shareUI();show('result');document.querySelector('.paper').scrollTop=0;for(const i of['again','home'])$(i).disabled=true;$('tw').style.pointerEvents='none';setTimeout(()=>{for(const i of['again','home'])$(i).disabled=false;$('tw').style.pointerEvents='';if(G.mode==='result')$('again').focus({preventScroll:true})},650)}
+/* Xで共有：点数入りの画像を返すサーバー（Cloudflare）のページへのリンクを、投稿画面に渡す */
+const SHARE='https://bakucho.kirisame-s89.workers.dev'; // 空にするとボタンを出さない
+function shareUI(){const b=G.best,a=$('tw'),on=!!(SHARE&&b&&G.score);a.hidden=!on;a.parentNode.classList.toggle('tw',on);if(!on)return;
+  const sc=Math.min(99999999,Math.round(G.score)),gold=b.name!==b.sp.name,url=`${SHARE}/s/${sc}-${Math.min(999,G.max)}-${b.sp.id}-${Math.min(999999,Math.max(1,Math.round(b.cm)))}${gold?'-g':''}`;
+  a.href='https://x.com/intent/tweet?'+new URLSearchParams({text:`爆釣フィッシングで ${fmt(G.score)}点！\n最大${G.max}コンボ／最高の1匹：${b.name} ${sizeText(b.cm)}\n称号「${$('rstamp').textContent}」\n#爆釣フィッシング\n`,url})}
 function home(){envTo=0;G.tier=0;FX.reset();G.last=null;A.play=false;ENT.length=0;titleInfo();show('title')}
 function titleInfo(){const b=DB.top[0];$('bestline').textContent=b?`ベスト　${fmt(b)}`:'ベスト　まだなし';$('light').textContent=calm?'光 ひかえめ':'光 全開'}
 function muteUI(){$('mute2').textContent=A.on?'音 オン':'音 オフ';$('mute').innerHTML=`<svg viewBox="0 0 14 14" shape-rendering="crispEdges" fill="#fffbe6"><path d="M1 5h3v4H1zM4 4h1v6H4zM5 3h1v8H5zM6 2h1v10H6z"/>${A.on?'<path d="M9 5h1v4H9zM11 3h1v8h-1z"/>':'<path fill="#ff6b57" d="M9 5h1v1H9zM10 6h1v2h-1zM11 5h1v1h-1zM9 8h1v1H9zM11 8h1v1h-1z"/>'}</svg>`;if(A.out)A.out.gain.value=A.on?.5:0}
