@@ -2,6 +2,8 @@
 // id: games/ の中のフォルダ名（サムネイルは games/フォルダ名/thumb.webp）
 // bg / fg: タイル下の帯の色と文字色　 wide: true で横2マス分になる
 window.GAMES = [
+  { id: "fauna-ferry", title: "Fauna Ferry", genre: "ボード・ダイス", desc: "動物のタイルを島に置いて縄張りを広げ、相手の船と競う", bg: "#d8412f", fg: "#ffffff", wide: true },
+  { id: "their-turn", title: "THEIR TURN", genre: "パズル", desc: "自分は攻撃できない。札で敵の狙いを曲げ、殺し合わせる", bg: "#2b1136", fg: "#ff8fc8" },
   { id: "bakucho-fishing", title: "爆釣フィッシング", genre: "アクション", desc: "針が緑に重なったらタップ。60秒で大物を狙う釣りゲーム", bg: "#115e66", fg: "#ffe27a", wide: true },
   { id: "daikon", title: "大根を抜くだけ", genre: "アクション", desc: "葉をつかんで、折らないようにまっすぐ引き抜く", bg: "#3f8a3a", fg: "#fffdf3" },
   { id: "sai-no-tsunobue", title: "采の角笛", genre: "ボード・ダイス", desc: "嶺羊とともに闘う、六角の島のダイス決闘", bg: "#4a3a2e", fg: "#f3e6cf", wide: true },
