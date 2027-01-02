@@ -1,0 +1,26 @@
+Fauna Ferry - asset credits (all CC0 1.0 Universal)
+
+3D models: Kenney (www.kenney.nl)
+  Cube Pets 3.0     https://kenney.nl/assets/cube-pets  (all 45 animals)
+ via OpenGameArt.org:
+  Hexagon Kit       https://opengameart.org/content/hexagon-kit
+  Food Kit          https://opengameart.org/content/food-kit
+  Watercraft Kit    https://opengameart.org/content/watercraft-kit
+  Nature Kit        https://opengameart.org/content/nature-kit
+  Pirate Kit        https://opengameart.org/content/pirate-kit
+  Platformer Kit    https://opengameart.org/content/platformer-kit-0
+  Survival Kit      https://opengameart.org/content/survival-kit
+  Recoloured in part (bunny, monkey, hog, beaver, deer, terrain tiles, plants).
+Sound effects: Kenney, via OpenGameArt.org
+  Interface Sounds  https://opengameart.org/content/interface-sounds
+  Casino Audio      https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+  Music Jingles     https://opengameart.org/content/85-short-music-jingles
+Music: MintoDog, via OpenGameArt.org
+  https://opengameart.org/content/cozy-puzzle-title
+  https://opengameart.org/content/cozy-puzzle-in-game-1
+  https://opengameart.org/content/cozy-puzzle-jingle-result
+Fonts
+  Jigmo 2025-09-12, Koichi Kamichi (npm: fontpkg-jigmo), emboldened and subset
+  Delta Block, GGBotNet  https://opengameart.org/content/ggbotnet-fonts-cc0-all-in-1
+
+Code library (not an asset): three.js r170, MIT License, Copyright 2010-2024 three.js authors
